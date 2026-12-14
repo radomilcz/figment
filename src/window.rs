@@ -2,7 +2,7 @@ use crate::font_server::{FontServerStatus, PRIMARY_PORT};
 use crate::fonts::{FontCatalog, SharedFontCatalog};
 use crate::i18n::{tr, tr_f};
 use crate::session::{DEFAULT_FIGMA_URL, SessionState, app_cache_dir, app_data_dir};
-use gtk4::{gio, glib, prelude::*};
+use gtk4::{gdk, gio, glib, prelude::*};
 use libadwaita as adw;
 use libadwaita::prelude::*;
 use std::cell::RefCell;
@@ -160,11 +160,15 @@ impl FigmentWindow {
             .primary(true)
             .build();
 
+        // Compact unified header+tabs styling so the top bar stays slim (~38 px)
+        install_compact_css();
+
         // Single compact HeaderBar with tabs integrated directly into the title area
         let header = adw::HeaderBar::builder()
             .title_widget(&tab_bar)
             .centering_policy(adw::CenteringPolicy::Loose)
             .build();
+        header.add_css_class("figment-header");
         header.pack_start(&nav_box);
         header.pack_start(&reload_btn);
         header.pack_start(&home_btn);
@@ -797,6 +801,52 @@ impl FigmentWindow {
             maximized: win.is_maximized(),
         };
         state.save();
+    }
+}
+
+fn install_compact_css() {
+    let provider = gtk4::CssProvider::new();
+    provider.load_from_data(
+        r#"
+        headerbar.figment-header {
+            min-height: 38px;
+            padding-top: 0;
+            padding-bottom: 0;
+        }
+        headerbar.figment-header > windowhandle > box {
+            padding-top: 2px;
+            padding-bottom: 2px;
+        }
+        headerbar.figment-header tabbar,
+        headerbar.figment-header tabbar .box,
+        headerbar.figment-header tabbar tabbox {
+            min-height: 32px;
+            padding-top: 0;
+            padding-bottom: 0;
+            margin-top: 0;
+            margin-bottom: 0;
+            background: transparent;
+            box-shadow: none;
+        }
+        headerbar.figment-header tabbar tab {
+            min-height: 30px;
+            padding-top: 2px;
+            padding-bottom: 2px;
+        }
+        headerbar.figment-header button {
+            min-height: 28px;
+            min-width: 28px;
+            padding-top: 2px;
+            padding-bottom: 2px;
+        }
+        "#,
+    );
+    if let Some(display) = gdk::Display::default() {
+        gtk4::style_context_add_provider_for_display(
+            &display,
+            &provider,
+            gtk4::STYLE_PROVIDER_PRIORITY_APPLICATION,
+        );
     }
 }
 
