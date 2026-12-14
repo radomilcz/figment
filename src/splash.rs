@@ -297,12 +297,9 @@ fn draw_animated_toucan(cr: &cairo::Context, t: f64) {
 }
 
 /// Builds an interactive 128×128 Bauhaus Toucan canvas for the About dialog whose pupil
-/// subtly and smoothly follows the mouse cursor across `host` without ever crowding the
-/// edge of the sclera, and blinks gently when clicked.
-pub fn create_about_toucan(
-    size: i32,
-    host: &impl IsA<gtk4::Widget>,
-) -> (gtk4::DrawingArea, gtk4::EventControllerMotion) {
+/// subtly and smoothly follows the mouse cursor without ever crowding the edge of the
+/// sclera, and blinks gently when clicked.
+pub fn create_about_toucan(size: i32, dialog: &impl IsA<gtk4::Widget>) -> gtk4::DrawingArea {
     // Max pupil travel in 128×128 icon coordinates (sclera r=20.5, pupil r=9.0 -> max physical=11.5).
     // Capping at 4.6 (~40% of available room) keeps the gaze tasteful and never cross-eyed.
     const MAX_PUPIL_OFFSET: f64 = 4.6;
@@ -338,44 +335,86 @@ pub fn create_about_toucan(
         });
     }
 
-    // Track cursor across the entire parent window (capture phase so widgets don't swallow motion)
-    let motion = gtk4::EventControllerMotion::new();
-    motion.set_propagation_phase(gtk4::PropagationPhase::Capture);
-    {
-        let host_w = host.as_ref().clone();
-        let canvas_m = canvas.clone();
-        let target_m = target.clone();
-        motion.connect_motion(move |_, x, y| {
-            let Some(pt) = host_w.compute_point(&canvas_m, &graphene::Point::new(x as f32, y as f32))
-            else {
-                return;
-            };
-            let cw = canvas_m.width() as f64;
-            let ch = canvas_m.height() as f64;
-            if cw < 1.0 || ch < 1.0 {
-                return;
+    let update_gaze_from = |src: &gtk4::Widget,
+                            canvas_ref: &gtk4::DrawingArea,
+                            target_ref: &Rc<Cell<(f64, f64)>>,
+                            x: f64,
+                            y: f64| {
+        let Some(pt) =
+            src.compute_point(canvas_ref, &graphene::Point::new(x as f32, y as f32))
+        else {
+            return;
+        };
+        let cw = canvas_ref.width() as f64;
+        let ch = canvas_ref.height() as f64;
+        if cw < 1.0 || ch < 1.0 {
+            return;
+        }
+        let s = cw.min(ch);
+        let eye_x = (cw - s) * 0.5 + s * (36.0 / 128.0);
+        let eye_y = (ch - s) * 0.5 + s * (36.0 / 128.0);
+        let dx = pt.x() as f64 - eye_x;
+        let dy = pt.y() as f64 - eye_y;
+        let dist = (dx * dx + dy * dy).sqrt();
+        if dist > 0.5 {
+            let mag = MAX_PUPIL_OFFSET * (dist / (dist + SOFT_RADIUS_PX));
+            target_ref.set((dx / dist * mag, dy / dist * mag));
+        } else {
+            target_ref.set((0.0, 0.0));
+        }
+    };
+
+    // Attach capture-phase motion tracking directly on the dialog itself (works inside modal AdwDialog)
+    let attach_motion = {
+        let canvas_base = canvas.clone();
+        let target_base = target.clone();
+        move |widget: &gtk4::Widget, reset_on_leave: bool| -> gtk4::EventControllerMotion {
+            let motion = gtk4::EventControllerMotion::new();
+            motion.set_propagation_phase(gtk4::PropagationPhase::Capture);
+            let src_w = widget.clone();
+            let canvas_m = canvas_base.clone();
+            let target_m = target_base.clone();
+            motion.connect_motion(move |_, x, y| {
+                update_gaze_from(&src_w, &canvas_m, &target_m, x, y);
+            });
+            if reset_on_leave {
+                let target_l = target_base.clone();
+                motion.connect_leave(move |_| {
+                    target_l.set((0.0, 0.0));
+                });
             }
-            let s = cw.min(ch);
-            let eye_x = (cw - s) * 0.5 + s * (36.0 / 128.0);
-            let eye_y = (ch - s) * 0.5 + s * (36.0 / 128.0);
-            let dx = pt.x() as f64 - eye_x;
-            let dy = pt.y() as f64 - eye_y;
-            let dist = (dx * dx + dy * dy).sqrt();
-            if dist > 0.5 {
-                let mag = MAX_PUPIL_OFFSET * (dist / (dist + SOFT_RADIUS_PX));
-                target_m.set((dx / dist * mag, dy / dist * mag));
-            } else {
-                target_m.set((0.0, 0.0));
+            widget.add_controller(motion.clone());
+            motion
+        }
+    };
+
+    let dialog_widget = dialog.as_ref().clone();
+    attach_motion(&dialog_widget, false);
+
+    // Once mapped inside AdwDialogHost (which covers the dimmed backdrop around the dialog),
+    // also track cursor movement across the surrounding host area and reset to center on leave.
+    {
+        let attach_host = attach_motion;
+        let host_ctrl: Rc<RefCell<Option<(gtk4::Widget, gtk4::EventControllerMotion)>>> =
+            Rc::new(RefCell::new(None));
+        let host_ctrl_map = host_ctrl.clone();
+        dialog_widget.connect_map(move |dlg| {
+            let mut ancestor = dlg.parent();
+            while let Some(p) = ancestor.clone() {
+                if p.type_().name() == "AdwDialogHost" || p.type_().name() == "AdwFloatingSheet" {
+                    let ctrl = attach_host(&p, true);
+                    *host_ctrl_map.borrow_mut() = Some((p, ctrl));
+                    break;
+                }
+                ancestor = p.parent();
+            }
+        });
+        dialog_widget.connect_unmap(move |_| {
+            if let Some((host, ctrl)) = host_ctrl.borrow_mut().take() {
+                host.remove_controller(&ctrl);
             }
         });
     }
-    {
-        let target_l = target.clone();
-        motion.connect_leave(move |_| {
-            target_l.set((0.0, 0.0));
-        });
-    }
-    host.add_controller(motion.clone());
 
     // Gentle playful blink when clicking the Toucan
     {
@@ -435,7 +474,7 @@ pub fn create_about_toucan(
         });
     }
 
-    (canvas, motion)
+    canvas
 }
 
 fn draw_toucan_with_gaze(cr: &cairo::Context, pupil_dx: f64, pupil_dy: f64, blink_scale_y: f64) {

@@ -991,17 +991,9 @@ impl FigmentWindow {
                         if let Some(parent_box) =
                             img.parent().and_then(|p| p.downcast::<gtk4::Box>().ok())
                         {
-                            let (toucan, motion) = create_about_toucan(128, &this.window);
+                            let toucan = create_about_toucan(128, &root);
                             img.set_visible(false);
                             parent_box.prepend(&toucan);
-
-                            let win_ref = this.window.clone();
-                            let motion_slot = RefCell::new(Some(motion));
-                            about.connect_closed(move |_| {
-                                if let Some(ctrl) = motion_slot.borrow_mut().take() {
-                                    win_ref.remove_controller(&ctrl);
-                                }
-                            });
                         }
                     }
                 }
