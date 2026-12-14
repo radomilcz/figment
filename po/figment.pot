@@ -15,6 +15,12 @@ msgstr ""
 msgid "Back (Alt+←)"
 msgstr ""
 
+msgid "Back"
+msgstr ""
+
+msgid "Close Tab Overview (Esc)"
+msgstr ""
+
 msgid "Forward (Alt+→)"
 msgstr ""
 
@@ -55,9 +61,6 @@ msgid "Zoom Out"
 msgstr ""
 
 msgid "Reset Zoom"
-msgstr ""
-
-msgid "Web Inspector"
 msgstr ""
 
 msgid "About Figment"

@@ -19,6 +19,12 @@ msgstr ""
 msgid "Back (Alt+←)"
 msgstr "Zpět (Alt+←)"
 
+msgid "Back"
+msgstr "Zpět"
+
+msgid "Close Tab Overview (Esc)"
+msgstr "Zavřít přehled karet (Esc)"
+
 msgid "Forward (Alt+→)"
 msgstr "Vpřed (Alt+→)"
 
@@ -60,9 +66,6 @@ msgstr "Zmenšit"
 
 msgid "Reset Zoom"
 msgstr "Původní velikost"
-
-msgid "Web Inspector"
-msgstr "Vývojářské nástroje"
 
 msgid "About Figment"
 msgstr "O aplikaci Figment"

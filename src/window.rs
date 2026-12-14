@@ -152,7 +152,6 @@ impl FigmentWindow {
         sec_tools.append(Some(&tr("Zoom In")), Some("win.zoom-in"));
         sec_tools.append(Some(&tr("Zoom Out")), Some("win.zoom-out"));
         sec_tools.append(Some(&tr("Reset Zoom")), Some("win.zoom-reset"));
-        sec_tools.append(Some(&tr("Web Inspector")), Some("win.toggle-inspector"));
         menu.append_section(None, &sec_tools);
 
         let sec_about = gio::Menu::new();
@@ -222,8 +221,45 @@ impl FigmentWindow {
             .enable_new_tab(true)
             .build();
 
+        // Floating "Back" pill button shown only while TabOverview is open (bottom-left, symmetric to New Tab FAB)
+        let overview_back_content = gtk4::Box::new(gtk4::Orientation::Horizontal, 6);
+        overview_back_content.append(&gtk4::Image::from_icon_name("go-previous-symbolic"));
+        overview_back_content.append(&gtk4::Label::new(Some(&tr("Back"))));
+        let overview_back_btn = gtk4::Button::builder()
+            .child(&overview_back_content)
+            .tooltip_text(&tr("Close Tab Overview (Esc)"))
+            .css_classes(["pill", "osd"])
+            .build();
+        let overview_back_revealer = gtk4::Revealer::builder()
+            .transition_type(gtk4::RevealerTransitionType::Crossfade)
+            .transition_duration(150)
+            .reveal_child(false)
+            .halign(gtk4::Align::Start)
+            .valign(gtk4::Align::End)
+            .margin_start(18)
+            .margin_bottom(18)
+            .child(&overview_back_btn)
+            .build();
+
+        {
+            let ov = tab_overview.clone();
+            overview_back_btn.connect_clicked(move |_| {
+                ov.set_open(false);
+            });
+        }
+        {
+            let rev = overview_back_revealer.clone();
+            tab_overview.connect_open_notify(move |ov| {
+                rev.set_reveal_child(ov.is_open());
+            });
+        }
+
+        let overview_overlay = gtk4::Overlay::new();
+        overview_overlay.set_child(Some(&tab_overview));
+        overview_overlay.add_overlay(&overview_back_revealer);
+
         let toast_overlay = adw::ToastOverlay::new();
-        toast_overlay.set_child(Some(&tab_overview));
+        toast_overlay.set_child(Some(&overview_overlay));
 
         let window = adw::ApplicationWindow::builder()
             .application(app)
@@ -669,12 +705,12 @@ impl FigmentWindow {
             win.add_action(&act);
         }
 
-        // Reload local fonts in background thread with live progress bar
+        // Reload local fonts in background thread with live progress bar on main window
         {
             let this = self.clone();
             let act = gio::SimpleAction::new("reload-fonts", None);
             act.connect_activate(move |_, _| {
-                this.trigger_font_rescan(None);
+                this.trigger_main_window_font_rescan();
             });
             win.add_action(&act);
         }
@@ -710,14 +746,15 @@ impl FigmentWindow {
         }
     }
 
-    fn trigger_font_rescan(&self, on_done: Option<Box<dyn FnOnce()>>) {
+    /// Runs a background font scan, reporting progress & completion strictly to the caller's UI.
+    fn run_font_rescan<P, D>(&self, on_progress: P, on_done: D) -> bool
+    where
+        P: Fn(usize, usize) + 'static,
+        D: FnOnce(usize, usize) + 'static,
+    {
         if self.is_scanning_fonts.replace(true) {
-            return;
+            return false;
         }
-
-        self.font_scan_bar.set_fraction(0.0);
-        self.font_scan_label.set_text(&tr("Scanning local fonts…"));
-        self.font_scan_revealer.set_reveal_child(true);
 
         enum ScanEvent {
             Progress(usize, usize),
@@ -726,7 +763,7 @@ impl FigmentWindow {
 
         let custom_dirs = self.app_config.borrow().custom_font_dirs.clone();
         let catalog = self.catalog.clone();
-        let this_ui = self.clone();
+        let flag = self.is_scanning_fonts.clone();
         let (tx, rx) = std::sync::mpsc::channel::<ScanEvent>();
 
         thread::spawn(move || {
@@ -745,66 +782,74 @@ impl FigmentWindow {
             let _ = tx.send(ScanEvent::Done(families, faces));
         });
 
-        let mut on_done = on_done;
+        let mut on_done = Some(on_done);
         glib::timeout_add_local(std::time::Duration::from_millis(25), move || {
             let mut finished = None;
             while let Ok(ev) = rx.try_recv() {
                 match ev {
-                    ScanEvent::Progress(done, total) => {
-                        let frac = if total > 0 {
-                            (done as f64 / total as f64).clamp(0.0, 1.0)
-                        } else {
-                            1.0
-                        };
-                        this_ui.font_scan_bar.set_fraction(frac);
-                        this_ui.font_scan_label.set_text(&tr_f(
-                            "Scanning local fonts… {done} / {total}",
-                            &[
-                                ("done", done.to_string()),
-                                ("total", total.to_string()),
-                            ],
-                        ));
-                    }
-                    ScanEvent::Done(families, faces) => {
-                        finished = Some((families, faces));
-                    }
+                    ScanEvent::Progress(done, total) => on_progress(done, total),
+                    ScanEvent::Done(families, faces) => finished = Some((families, faces)),
                 }
             }
 
             if let Some((families, faces)) = finished {
-                this_ui.font_scan_bar.set_fraction(1.0);
-                this_ui.font_scan_label.set_text(&tr_f(
-                    "Loaded {families} font families ({faces} faces)",
-                    &[
-                        ("families", families.to_string()),
-                        ("faces", faces.to_string()),
-                    ],
-                ));
-                this_ui.show_toast(&tr_f(
-                    "Loaded {families} font families ({faces} faces)",
-                    &[
-                        ("families", families.to_string()),
-                        ("faces", faces.to_string()),
-                    ],
-                ));
-
+                flag.set(false);
                 if let Some(cb) = on_done.take() {
-                    cb();
+                    cb(families, faces);
                 }
-
-                let rev = this_ui.font_scan_revealer.clone();
-                let flag = this_ui.is_scanning_fonts.clone();
-                glib::timeout_add_local_once(
-                    std::time::Duration::from_millis(750),
-                    move || {
-                        rev.set_reveal_child(false);
-                        flag.set(false);
-                    },
-                );
                 return glib::ControlFlow::Break;
             }
             glib::ControlFlow::Continue
         });
+        true
+    }
+
+    /// Rescans fonts from the main menu / Ctrl+Shift+F, displaying the progress bar under the main header bar.
+    fn trigger_main_window_font_rescan(&self) {
+        let this_prog = self.clone();
+        let this_done = self.clone();
+        let started = self.run_font_rescan(
+            move |done, total| {
+                let frac = if total > 0 {
+                    (done as f64 / total as f64).clamp(0.0, 1.0)
+                } else {
+                    1.0
+                };
+                this_prog.font_scan_bar.set_fraction(frac);
+                this_prog.font_scan_label.set_text(&tr_f(
+                    "Scanning local fonts… {done} / {total}",
+                    &[
+                        ("done", done.to_string()),
+                        ("total", total.to_string()),
+                    ],
+                ));
+            },
+            move |families, faces| {
+                this_done.font_scan_bar.set_fraction(1.0);
+                let msg = tr_f(
+                    "Loaded {families} font families ({faces} faces)",
+                    &[
+                        ("families", families.to_string()),
+                        ("faces", faces.to_string()),
+                    ],
+                );
+                this_done.font_scan_label.set_text(&msg);
+                this_done.show_toast(&msg);
+
+                let rev = this_done.font_scan_revealer.clone();
+                glib::timeout_add_local_once(
+                    std::time::Duration::from_millis(750),
+                    move || {
+                        rev.set_reveal_child(false);
+                    },
+                );
+            },
+        );
+        if started {
+            self.font_scan_bar.set_fraction(0.0);
+            self.font_scan_label.set_text(&tr("Scanning local fonts…"));
+            self.font_scan_revealer.set_reveal_child(true);
+        }
     }
 
     fn show_fonts_dialog(&self) {
@@ -860,6 +905,23 @@ impl FigmentWindow {
         fonts_row.add_suffix(&rescan_btn);
         fonts_row.add_suffix(&gtk4::Image::from_icon_name("go-next-symbolic"));
         overview_group.add(&fonts_row);
+
+        // Native PreferencesRow with ProgressBar inside the same card — shown ONLY while scanning from this dialog
+        let dlg_progress_bar = gtk4::ProgressBar::builder()
+            .hexpand(true)
+            .valign(gtk4::Align::Center)
+            .margin_start(14)
+            .margin_end(14)
+            .margin_top(12)
+            .margin_bottom(12)
+            .build();
+        let dlg_progress_row = adw::PreferencesRow::builder()
+            .activatable(false)
+            .selectable(false)
+            .visible(false)
+            .child(&dlg_progress_bar)
+            .build();
+        overview_group.add(&dlg_progress_row);
 
         // Push searchable font browser subpage on row click
         {
@@ -980,7 +1042,7 @@ impl FigmentWindow {
         };
         refresh_stats();
 
-        // Shared rescan trigger using AdwSpinner + live subtitle progress + dialog.add_toast
+        // Dialog-local rescan: progress bar & toast stay strictly inside the dialog (main window stays untouched)
         let run_dialog_rescan: Rc<dyn Fn()> = {
             let this = self.clone();
             let dlg = dialog.clone();
@@ -988,53 +1050,68 @@ impl FigmentWindow {
             let fonts_row = fonts_row.clone();
             let prefix_stack = prefix_stack.clone();
             let rescan_btn_ref = rescan_btn.clone();
+            let dlg_bar = dlg_progress_bar.clone();
+            let dlg_row = dlg_progress_row.clone();
             Rc::new(move || {
-                if this.is_scanning_fonts.get() {
-                    return;
-                }
-                rescan_btn_ref.set_sensitive(false);
-                prefix_stack.set_visible_child_name("loading");
-                fonts_row.set_subtitle(&tr("Scanning local fonts…"));
-
-                // Mirror live scan progress directly into the row subtitle (zero layout shift!)
-                let src_lbl = this.font_scan_label.clone();
-                let f_row = fonts_row.clone();
-                let is_scanning = this.is_scanning_fonts.clone();
-                glib::timeout_add_local(std::time::Duration::from_millis(35), move || {
-                    if is_scanning.get() {
-                        f_row.set_subtitle(&src_lbl.text());
-                        glib::ControlFlow::Continue
-                    } else {
-                        glib::ControlFlow::Break
-                    }
-                });
+                let f_row_prog = fonts_row.clone();
+                let bar_prog = dlg_bar.clone();
 
                 let refresh_done = refresh_stats.clone();
                 let stack_done = prefix_stack.clone();
                 let btn_done = rescan_btn_ref.clone();
                 let dlg_done = dlg.clone();
-                let catalog_done = this.catalog.clone();
-                this.trigger_font_rescan(Some(Box::new(move || {
-                    stack_done.set_visible_child_name("ok");
-                    btn_done.set_sensitive(true);
-                    refresh_done();
-                    let (families, faces) = {
-                        let g = catalog_done.read().unwrap();
-                        (g.family_count(), g.total_faces)
-                    };
-                    dlg_done.add_toast(
-                        adw::Toast::builder()
-                            .title(tr_f(
-                                "Loaded {families} font families ({faces} faces)",
-                                &[
-                                    ("families", families.to_string()),
-                                    ("faces", faces.to_string()),
-                                ],
-                            ))
-                            .timeout(3)
-                            .build(),
-                    );
-                })));
+                let bar_done = dlg_bar.clone();
+                let row_done = dlg_row.clone();
+
+                let started = this.run_font_rescan(
+                    move |done, total| {
+                        let frac = if total > 0 {
+                            (done as f64 / total as f64).clamp(0.0, 1.0)
+                        } else {
+                            1.0
+                        };
+                        bar_prog.set_fraction(frac);
+                        f_row_prog.set_subtitle(&tr_f(
+                            "Scanning local fonts… {done} / {total}",
+                            &[
+                                ("done", done.to_string()),
+                                ("total", total.to_string()),
+                            ],
+                        ));
+                    },
+                    move |families, faces| {
+                        bar_done.set_fraction(1.0);
+                        stack_done.set_visible_child_name("ok");
+                        btn_done.set_sensitive(true);
+                        refresh_done();
+                        dlg_done.add_toast(
+                            adw::Toast::builder()
+                                .title(tr_f(
+                                    "Loaded {families} font families ({faces} faces)",
+                                    &[
+                                        ("families", families.to_string()),
+                                        ("faces", faces.to_string()),
+                                    ],
+                                ))
+                                .timeout(3)
+                                .build(),
+                        );
+                        glib::timeout_add_local_once(
+                            std::time::Duration::from_millis(650),
+                            move || {
+                                row_done.set_visible(false);
+                            },
+                        );
+                    },
+                );
+
+                if started {
+                    rescan_btn_ref.set_sensitive(false);
+                    prefix_stack.set_visible_child_name("loading");
+                    fonts_row.set_subtitle(&tr("Scanning local fonts…"));
+                    dlg_bar.set_fraction(0.0);
+                    dlg_row.set_visible(true);
+                }
             })
         };
 
