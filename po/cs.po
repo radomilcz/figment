@@ -88,6 +88,9 @@ msgstr "Otevřít složku"
 msgid "Scanning local fonts…"
 msgstr "Skenuji lokální písma…"
 
+msgid "Scanning local fonts… {done} / {total}"
+msgstr "Skenuji lokální písma… {done} / {total}"
+
 msgid "Loaded {families} font families ({faces} faces)"
 msgstr "Načteno {families} rodin písem ({faces} řezů)"
 

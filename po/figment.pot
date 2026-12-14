@@ -84,6 +84,9 @@ msgstr ""
 msgid "Scanning local fonts…"
 msgstr ""
 
+msgid "Scanning local fonts… {done} / {total}"
+msgstr ""
+
 msgid "Loaded {families} font families ({faces} faces)"
 msgstr ""
 

@@ -36,11 +36,16 @@ pub type SharedFontCatalog = Arc<RwLock<FontCatalog>>;
 
 impl FontCatalog {
     pub fn scan() -> Self {
+        Self::scan_with_progress(|_, _| {})
+    }
+
+    pub fn scan_with_progress<F>(mut on_progress: F) -> Self
+    where
+        F: FnMut(usize, usize),
+    {
         let dirs = font_directories();
-        let mut files: BTreeMap<String, Vec<FigmaFontFace>> = BTreeMap::new();
-        let mut allowed_paths: HashSet<PathBuf> = HashSet::new();
+        let mut candidate_files: Vec<PathBuf> = Vec::new();
         let mut seen_canonical: HashSet<PathBuf> = HashSet::new();
-        let mut total_faces = 0usize;
 
         for dir in &dirs {
             if !dir.exists() {
@@ -52,12 +57,21 @@ impl FontCatalog {
                     continue;
                 }
                 let canonical = fs::canonicalize(path).unwrap_or_else(|_| path.to_path_buf());
-                if !seen_canonical.insert(canonical.clone()) {
-                    continue;
+                if seen_canonical.insert(canonical.clone()) {
+                    candidate_files.push(canonical);
                 }
-                let Some(path_str) = canonical.to_str() else {
-                    continue;
-                };
+            }
+        }
+
+        let total = candidate_files.len();
+        on_progress(0, total);
+
+        let mut files: BTreeMap<String, Vec<FigmaFontFace>> = BTreeMap::new();
+        let mut allowed_paths: HashSet<PathBuf> = HashSet::new();
+        let mut total_faces = 0usize;
+
+        for (idx, canonical) in candidate_files.into_iter().enumerate() {
+            if let Some(path_str) = canonical.to_str() {
                 if let Some(faces) = parse_font_file(&canonical) {
                     if !faces.is_empty() {
                         total_faces += faces.len();
@@ -66,6 +80,7 @@ impl FontCatalog {
                     }
                 }
             }
+            on_progress(idx + 1, total);
         }
 
         Self {
