@@ -2,7 +2,7 @@
   <defs>
     <!-- Deep obsidian GNOME HIG squircle -->
     <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0%" stop-color="#282830"/>
+      <stop offset="0%" stop-color="#2a2a33"/>
       <stop offset="100%" stop-color="#141419"/>
     </linearGradient>
     <linearGradient id="topSheen" x1="0" y1="0" x2="0" y2="1">
@@ -32,8 +32,11 @@
       <stop offset="100%" stop-color="#06a868"/>
     </linearGradient>
 
+    <filter id="tileShadow" x="-15%" y="-15%" width="130%" height="135%">
+      <feDropShadow dx="0" dy="3" stdDeviation="3" flood-color="#000000" flood-opacity="0.35"/>
+    </filter>
     <filter id="pieceShadow" x="-25%" y="-25%" width="150%" height="150%">
-      <feDropShadow dx="0" dy="3.5" stdDeviation="3" flood-color="#000000" flood-opacity="0.45"/>
+      <feDropShadow dx="0" dy="3.5" stdDeviation="3" flood-color="#000000" flood-opacity="0.48"/>
     </filter>
 
     <!-- Subtle Figma canvas dot pattern -->
@@ -42,21 +45,21 @@
     </pattern>
   </defs>
 
-  <!-- Tile shadow & body -->
-  <rect x="12" y="16" width="104" height="104" rx="26" fill="#000000" fill-opacity="0.45"/>
-  <rect x="12" y="12" width="104" height="104" rx="26" fill="url(#bg)"/>
+  <!-- Main GNOME HIG rounded tile with soft shadow -->
+  <g filter="url(#tileShadow)">
+    <rect x="12" y="12" width="104" height="104" rx="26" fill="url(#bg)"/>
+  </g>
   <rect x="16" y="16" width="96" height="96" rx="22" fill="url(#dots)"/>
   <rect x="12" y="12" width="104" height="52" rx="26" fill="url(#topSheen)"/>
 
   <!-- Exploded / deconstructed classic 5-piece F with layered depth -->
 
   <!-- 1. Bottom-left green teardrop (tilted & dropped) -->
-  <g transform="translate(49, 91) rotate(-14)" filter="url(#pieceShadow)">
-    <path d="M -14 -13 H 14 V 0 A 14 14 0 1 1 0 -13 Z" fill="url(#cGreen)"/>
-    <path d="M 0 -13 H 14 V 0 A 14 14 0 1 1 0 -13 Z" fill="url(#cGreen)"/>
+  <g transform="translate(49, 92) rotate(-14)" filter="url(#pieceShadow)">
+    <path d="M 0 -14 H 14 V 0 A 14 14 0 1 1 0 -14 Z" fill="url(#cGreen)"/>
   </g>
 
-  <!-- 2. Middle-left purple half-pill (tilted +9°) -->
+  <!-- 2. Middle-left purple half-pill (tilted +8°) -->
   <g transform="translate(46, 65) rotate(8)" filter="url(#pieceShadow)">
     <path d="M -2 -13 H 14 V 13 H -2 A 13 13 0 0 1 -2 -13 Z" fill="url(#cPurple)"/>
   </g>
@@ -66,14 +69,14 @@
     <path d="M -2 -13 H 15 V 13 H -2 A 13 13 0 0 1 -2 -13 Z" fill="url(#cRed)"/>
   </g>
 
-  <!-- 4. Middle-right cyan circle (bounced down-right) -->
-  <g transform="translate(83, 73)" filter="url(#pieceShadow)">
+  <!-- 4. Middle-right cyan circle (bounced down-right with clean breathing room) -->
+  <g transform="translate(84, 79)" filter="url(#pieceShadow)">
     <circle cx="0" cy="0" r="14" fill="url(#cCyan)"/>
     <circle cx="-4" cy="-4.5" r="4" fill="#ffffff" fill-opacity="0.22"/>
   </g>
 
   <!-- 5. Top-right coral half-pill — grabbed & rotated +21° inside a Figma selection box! -->
-  <g transform="translate(81, 39) rotate(21)">
+  <g transform="translate(81, 38) rotate(21)">
     <g filter="url(#pieceShadow)">
       <path d="M -14 -13 H 2 A 13 13 0 0 1 2 13 H -14 Z" fill="url(#cCoral)"/>
     </g>
