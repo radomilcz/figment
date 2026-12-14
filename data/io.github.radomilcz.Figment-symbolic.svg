@@ -1,12 +1,12 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 16 16">
   <g fill="#241f31">
-    <!-- Head square with cutout eye -->
+    <!-- Head square (6x6) with centered cutout eye -->
     <path fill-rule="evenodd" d="M 2 2 H 8 V 8 H 2 Z M 5 3.3 A 1.7 1.7 0 1 0 5 6.7 A 1.7 1.7 0 1 0 5 3.3 Z"/>
-    <!-- Giant curved toucan beak -->
-    <path d="M 8.5 2 A 6 6 0 0 1 14.5 8 H 8.5 Z"/>
-    <!-- Clean U-shaped body flush with head -->
-    <path d="M 2 8.5 H 8 V 11.5 A 3 3 0 0 1 2 11.5 Z"/>
-    <!-- Throat quarter-circle -->
-    <path d="M 8.5 8.5 H 11.5 A 3 3 0 0 1 8.5 11.5 Z" opacity="0.65"/>
+    <!-- Upper beak: exact 6x6 quarter-circle matching head width -->
+    <path d="M 8 2 A 6 6 0 0 1 14 8 H 8 Z"/>
+    <!-- Body: clean U-shape (6x6) -->
+    <path d="M 2 8 H 8 V 11 A 3 3 0 0 1 2 11 Z"/>
+    <!-- Lower beak: exact 3x3 quarter-circle (50% of upper beak!) -->
+    <path d="M 8 8 H 11 A 3 3 0 0 1 8 11 Z" opacity="0.65"/>
   </g>
 </svg>
