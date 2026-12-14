@@ -2,6 +2,7 @@ use crate::font_server::{FontServerStatus, PRIMARY_PORT};
 use crate::fonts::{FontCatalog, SharedFontCatalog};
 use crate::i18n::{tr, tr_f};
 use crate::session::{AppConfig, DEFAULT_FIGMA_URL, SessionState, app_cache_dir, app_data_dir};
+use crate::watcher::FontWatcher;
 use gtk4::{gdk, gio, glib, prelude::*};
 use libadwaita as adw;
 use libadwaita::prelude::*;
@@ -13,7 +14,7 @@ use url::Url;
 use webkit6::prelude::*;
 use webkit6::{
     CookieAcceptPolicy, CookiePersistentStorage, HardwareAccelerationPolicy, NavigationAction,
-    NetworkSession, Settings, WebView,
+    NetworkSession, NotificationPermissionRequest, PermissionRequest, Settings, WebView,
 };
 
 /// Mimics Windows WebKit so Figma:
@@ -26,6 +27,7 @@ const FIGMA_USER_AGENT: &str =
 #[derive(Clone)]
 pub struct FigmentWindow {
     pub window: adw::ApplicationWindow,
+    app: adw::Application,
     tab_view: adw::TabView,
     tab_overview: adw::TabOverview,
     toast_overlay: adw::ToastOverlay,
@@ -33,6 +35,7 @@ pub struct FigmentWindow {
     web_settings: Settings,
     catalog: SharedFontCatalog,
     app_config: Rc<RefCell<AppConfig>>,
+    font_watcher: Rc<FontWatcher>,
     font_status: FontServerStatus,
     back_btn: gtk4::Button,
     forward_btn: gtk4::Button,
@@ -41,6 +44,7 @@ pub struct FigmentWindow {
     font_scan_bar: gtk4::ProgressBar,
     font_scan_label: gtk4::Label,
     is_scanning_fonts: Rc<Cell<bool>>,
+    context_tab_page: Rc<RefCell<Option<adw::TabPage>>>,
     last_download_dir: Rc<RefCell<Option<PathBuf>>>,
 }
 
@@ -121,6 +125,19 @@ impl FigmentWindow {
         // TabView, TabBar, TabOverview, TabButton
         let tab_view = adw::TabView::new();
 
+        // Tab right-click context menu
+        let tab_menu = gio::Menu::new();
+        let tab_sec_1 = gio::Menu::new();
+        tab_sec_1.append(Some(&tr("Pin / Unpin Tab")), Some("win.tab-pin-toggle"));
+        tab_sec_1.append(Some(&tr("Duplicate Tab")), Some("win.tab-duplicate"));
+        tab_sec_1.append(Some(&tr("Copy Link")), Some("win.tab-copy-link"));
+        tab_menu.append_section(None, &tab_sec_1);
+        let tab_sec_2 = gio::Menu::new();
+        tab_sec_2.append(Some(&tr("Close Other Tabs")), Some("win.tab-close-others"));
+        tab_sec_2.append(Some(&tr("Close Tab")), Some("win.tab-close-context"));
+        tab_menu.append_section(None, &tab_sec_2);
+        tab_view.set_menu_model(Some(&tab_menu));
+
         let tab_bar = adw::TabBar::builder()
             .view(&tab_view)
             .autohide(false)
@@ -155,6 +172,7 @@ impl FigmentWindow {
         menu.append_section(None, &sec_tools);
 
         let sec_about = gio::Menu::new();
+        sec_about.append(Some(&tr("Keyboard Shortcuts")), Some("win.show-shortcuts"));
         sec_about.append(Some(&tr("About Figment")), Some("win.about"));
         menu.append_section(None, &sec_about);
 
@@ -274,15 +292,20 @@ impl FigmentWindow {
             window.maximize();
         }
 
+        let loaded_config = AppConfig::load();
+        let (watcher, watcher_rx) = FontWatcher::start(&loaded_config.custom_font_dirs);
+
         let this = Self {
             window,
+            app: app.clone(),
             tab_view,
             tab_overview,
             toast_overlay,
             network_session,
             web_settings,
             catalog,
-            app_config: Rc::new(RefCell::new(AppConfig::load())),
+            app_config: Rc::new(RefCell::new(loaded_config)),
+            font_watcher: Rc::new(watcher),
             font_status,
             back_btn,
             forward_btn,
@@ -291,17 +314,23 @@ impl FigmentWindow {
             font_scan_bar,
             font_scan_label,
             is_scanning_fonts: Rc::new(Cell::new(false)),
+            context_tab_page: Rc::new(RefCell::new(None)),
             last_download_dir: Rc::new(RefCell::new(None)),
         };
 
         this.setup_actions();
         this.setup_signals();
         this.setup_downloads();
+        this.setup_font_watcher(watcher_rx);
 
-        // Restore saved tabs, then append any CLI/figma:// URLs
+        // Restore saved tabs (including pinned state), then append any CLI/figma:// URLs
         let mut pages = Vec::new();
-        for url in &session.tabs {
-            pages.push(this.open_tab(url, false));
+        for (idx, url) in session.tabs.iter().enumerate() {
+            let page = this.open_tab(url, false);
+            if *session.pinned_tabs.get(idx).unwrap_or(&false) {
+                this.tab_view.set_page_pinned(&page, true);
+            }
+            pages.push(page);
         }
         if let Some(page) = pages.get(session.active_index) {
             this.tab_view.set_selected_page(page);
@@ -364,6 +393,28 @@ impl FigmentWindow {
                 page.set_loading(loading);
             }
             this_load.update_nav_sensitivity();
+        });
+
+        // Forward Figma web notifications (mentions, comments) as native GNOME desktop notifications
+        let app_notif = self.app.clone();
+        web_view.connect_show_notification(move |_, notif| {
+            let title = notif.title().map(|s| s.to_string()).unwrap_or_else(|| "Figment".into());
+            let body = notif.body().map(|s| s.to_string());
+            let g_notif = gio::Notification::new(&title);
+            if let Some(b) = body {
+                g_notif.set_body(Some(&b));
+            }
+            app_notif.send_notification(Some("figment-web-notification"), &g_notif);
+            true
+        });
+
+        // Allow native notifications permission requests from Figma
+        web_view.connect_permission_request(move |_, req: &PermissionRequest| {
+            if req.is::<NotificationPermissionRequest>() {
+                req.allow();
+                return true;
+            }
+            false
         });
 
         // Update nav button state when URI changes
@@ -504,6 +555,12 @@ impl FigmentWindow {
             if tv.n_pages() == 0 {
                 this_close.open_tab(DEFAULT_FIGMA_URL, true);
             }
+        });
+
+        // Track which tab was right-clicked for the tab context menu
+        let ctx_slot = self.context_tab_page.clone();
+        self.tab_view.connect_setup_menu(move |_, page| {
+            *ctx_slot.borrow_mut() = page.cloned();
         });
 
         // Persist open tabs & window geometry on close
@@ -721,6 +778,116 @@ impl FigmentWindow {
             let act = gio::SimpleAction::new("show-fonts-info", None);
             act.connect_activate(move |_, _| {
                 this.show_fonts_dialog();
+            });
+            win.add_action(&act);
+        }
+
+        // Copy active tab URL (Ctrl+L)
+        {
+            let this = self.clone();
+            let act = gio::SimpleAction::new("copy-url", None);
+            act.connect_activate(move |_, _| {
+                if let Some(uri) = this.active_webview().and_then(|wv| wv.uri()) {
+                    this.copy_text_to_clipboard(uri.as_str());
+                    this.show_toast(&tr("Link copied to clipboard"));
+                }
+            });
+            win.add_action(&act);
+        }
+
+        // Ctrl+1..9 direct tab switching (Ctrl+9 selects the last tab)
+        for idx in 1..=9 {
+            let tv = self.tab_view.clone();
+            let act = gio::SimpleAction::new(&format!("select-tab-{idx}"), None);
+            act.connect_activate(move |_, _| {
+                let n = tv.n_pages();
+                if n == 0 {
+                    return;
+                }
+                let target = if idx == 9 {
+                    n - 1
+                } else {
+                    (idx - 1).min(n - 1)
+                };
+                tv.set_selected_page(&tv.nth_page(target));
+            });
+            win.add_action(&act);
+        }
+
+        // Tab context menu actions
+        {
+            let this = self.clone();
+            let act = gio::SimpleAction::new("tab-pin-toggle", None);
+            act.connect_activate(move |_, _| {
+                if let Some(page) = this.context_or_selected_page() {
+                    let pinned = !page.is_pinned();
+                    this.tab_view.set_page_pinned(&page, pinned);
+                }
+            });
+            win.add_action(&act);
+        }
+        {
+            let this = self.clone();
+            let act = gio::SimpleAction::new("tab-duplicate", None);
+            act.connect_activate(move |_, _| {
+                if let Some(page) = this.context_or_selected_page() {
+                    let url = page
+                        .child()
+                        .downcast::<WebView>()
+                        .ok()
+                        .and_then(|wv| wv.uri())
+                        .map(|u| u.to_string())
+                        .unwrap_or_else(|| DEFAULT_FIGMA_URL.to_string());
+                    this.open_tab(&url, true);
+                }
+            });
+            win.add_action(&act);
+        }
+        {
+            let this = self.clone();
+            let act = gio::SimpleAction::new("tab-copy-link", None);
+            act.connect_activate(move |_, _| {
+                if let Some(page) = this.context_or_selected_page() {
+                    if let Ok(wv) = page.child().downcast::<WebView>() {
+                        if let Some(uri) = wv.uri() {
+                            this.copy_text_to_clipboard(uri.as_str());
+                            this.show_toast(&tr("Link copied to clipboard"));
+                        }
+                    }
+                }
+            });
+            win.add_action(&act);
+        }
+        {
+            let this = self.clone();
+            let act = gio::SimpleAction::new("tab-close-others", None);
+            act.connect_activate(move |_, _| {
+                if let Some(keep) = this.context_or_selected_page() {
+                    this.tab_view.close_other_pages(&keep);
+                }
+            });
+            win.add_action(&act);
+        }
+        {
+            let this = self.clone();
+            let act = gio::SimpleAction::new("tab-close-context", None);
+            act.connect_activate(move |_, _| {
+                if let Some(page) = this.context_or_selected_page() {
+                    if page.is_pinned() {
+                        this.tab_view.set_page_pinned(&page, false);
+                    }
+                    this.tab_view.close_page(&page);
+                }
+            });
+            win.add_action(&act);
+        }
+
+        // Keyboard shortcuts dialog (Ctrl+?)
+        {
+            let this = self.clone();
+            let act = gio::SimpleAction::new("show-shortcuts", None);
+            act.connect_activate(move |_, _| {
+                this.show_shortcuts_dialog();
             });
             win.add_action(&act);
         }
@@ -1199,6 +1366,9 @@ impl FigmentWindow {
                     let rescan_rm = run_rescan.clone();
                     remove_btn.connect_clicked(move |_| {
                         if this_rm.app_config.borrow_mut().remove_font_dir(&dir_rm) {
+                            this_rm
+                                .font_watcher
+                                .update_dirs(&this_rm.app_config.borrow().custom_font_dirs);
                             if let Some(cb) = rebuild_rm.borrow().as_ref() {
                                 cb();
                             }
@@ -1238,6 +1408,9 @@ impl FigmentWindow {
                     if let Ok(file) = res {
                         if let Some(path) = file.path() {
                             if this_cb.app_config.borrow_mut().add_font_dir(path) {
+                                this_cb
+                                    .font_watcher
+                                    .update_dirs(&this_cb.app_config.borrow().custom_font_dirs);
                                 rebuild_cb();
                                 rescan_cb();
                             } else {
@@ -1255,6 +1428,92 @@ impl FigmentWindow {
         }
 
         dialog.add(&page);
+        dialog.present(Some(&self.window));
+    }
+
+    fn setup_font_watcher(&self, rx: std::sync::mpsc::Receiver<()>) {
+        let this = self.clone();
+        glib::timeout_add_local(std::time::Duration::from_millis(500), move || {
+            let mut changed = false;
+            while rx.try_recv().is_ok() {
+                changed = true;
+            }
+            if changed && !this.is_scanning_fonts.get() {
+                let this_done = this.clone();
+                this.run_font_rescan(
+                    |_, _| {},
+                    move |families, faces| {
+                        let toast = adw::Toast::builder()
+                            .title(tr_f(
+                                "Font changes detected ({families} families, {faces} faces)",
+                                &[
+                                    ("families", families.to_string()),
+                                    ("faces", faces.to_string()),
+                                ],
+                            ))
+                            .button_label(&tr("Reload Tab"))
+                            .action_name("win.reload-tab")
+                            .timeout(6)
+                            .build();
+                        this_done.toast_overlay.add_toast(toast);
+                    },
+                );
+            }
+            glib::ControlFlow::Continue
+        });
+    }
+
+    fn context_or_selected_page(&self) -> Option<adw::TabPage> {
+        self.context_tab_page
+            .borrow()
+            .clone()
+            .or_else(|| self.tab_view.selected_page())
+    }
+
+    fn copy_text_to_clipboard(&self, text: &str) {
+        if let Some(display) = gdk::Display::default() {
+            display.clipboard().set_text(text);
+        }
+    }
+
+    fn show_shortcuts_dialog(&self) {
+        let dialog = adw::ShortcutsDialog::new();
+
+        let sec_tabs = adw::ShortcutsSection::new(Some(&tr("Tabs")));
+        sec_tabs.add(adw::ShortcutsItem::from_action(&tr("New Tab"), "win.new-tab"));
+        sec_tabs.add(adw::ShortcutsItem::from_action(&tr("Close Tab"), "win.close-tab"));
+        sec_tabs.add(adw::ShortcutsItem::from_action(&tr("Next Tab"), "win.next-tab"));
+        sec_tabs.add(adw::ShortcutsItem::from_action(&tr("Previous Tab"), "win.prev-tab"));
+        sec_tabs.add(adw::ShortcutsItem::new(&tr("Switch to Tab 1–9"), "<Primary>1...9"));
+        sec_tabs.add(adw::ShortcutsItem::from_action(
+            &tr("Tab Overview"),
+            "win.tab-overview",
+        ));
+        dialog.add(sec_tabs);
+
+        let sec_nav = adw::ShortcutsSection::new(Some(&tr("Navigation")));
+        sec_nav.add(adw::ShortcutsItem::from_action(&tr("Back"), "win.go-back"));
+        sec_nav.add(adw::ShortcutsItem::from_action(&tr("Forward"), "win.go-forward"));
+        sec_nav.add(adw::ShortcutsItem::from_action(&tr("Reload Tab"), "win.reload-tab"));
+        sec_nav.add(adw::ShortcutsItem::from_action(&tr("Figma Home"), "win.go-home"));
+        sec_nav.add(adw::ShortcutsItem::from_action(&tr("Copy Link"), "win.copy-url"));
+        dialog.add(sec_nav);
+
+        let sec_view = adw::ShortcutsSection::new(Some(&tr("View & Fonts")));
+        sec_view.add(adw::ShortcutsItem::from_action(&tr("Zoom In"), "win.zoom-in"));
+        sec_view.add(adw::ShortcutsItem::from_action(&tr("Zoom Out"), "win.zoom-out"));
+        sec_view.add(adw::ShortcutsItem::from_action(&tr("Reset Zoom"), "win.zoom-reset"));
+        sec_view.add(adw::ShortcutsItem::from_action(&tr("Fullscreen"), "win.toggle-fullscreen"));
+        sec_view.add(adw::ShortcutsItem::from_action(
+            &tr("Local Fonts"),
+            "win.show-fonts-info",
+        ));
+        sec_view.add(adw::ShortcutsItem::from_action(
+            &tr("Reload Local Fonts"),
+            "win.reload-fonts",
+        ));
+        dialog.add(sec_view);
+
         dialog.present(Some(&self.window));
     }
 
@@ -1289,12 +1548,14 @@ impl FigmentWindow {
 
     fn save_session(&self, win: &adw::ApplicationWindow) {
         let mut tabs = Vec::new();
+        let mut pinned_tabs = Vec::new();
         let n = self.tab_view.n_pages();
         for i in 0..n {
             let page = self.tab_view.nth_page(i);
             if let Ok(wv) = page.child().downcast::<WebView>() {
                 if let Some(uri) = wv.uri() {
                     tabs.push(uri.to_string());
+                    pinned_tabs.push(page.is_pinned());
                 }
             }
         }
@@ -1307,6 +1568,7 @@ impl FigmentWindow {
         let (width, height) = win.default_size();
         let state = SessionState {
             tabs,
+            pinned_tabs,
             active_index,
             width,
             height,

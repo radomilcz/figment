@@ -5,7 +5,7 @@
 #, fuzzy
 msgid ""
 msgstr ""
-"Project-Id-Version: figment 0.1.0\n"
+"Project-Id-Version: figment 0.2.0\n"
 "Report-Msgid-Bugs-To: https://github.com/radomilcz/figment/issues\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
@@ -24,13 +24,22 @@ msgstr ""
 msgid "Forward (Alt+→)"
 msgstr ""
 
+msgid "Forward"
+msgstr ""
+
 msgid "Reload (Ctrl+R)"
+msgstr ""
+
+msgid "Reload Tab"
 msgstr ""
 
 msgid "Stop Loading"
 msgstr ""
 
 msgid "Home – Figma Files (Alt+Home)"
+msgstr ""
+
+msgid "Figma Home"
 msgstr ""
 
 msgid "New Tab (Ctrl+T)"
@@ -42,7 +51,34 @@ msgstr ""
 msgid "New Tab"
 msgstr ""
 
+msgid "Close Tab"
+msgstr ""
+
+msgid "Next Tab"
+msgstr ""
+
+msgid "Previous Tab"
+msgstr ""
+
+msgid "Switch to Tab 1–9"
+msgstr ""
+
 msgid "Tab Overview"
+msgstr ""
+
+msgid "Pin / Unpin Tab"
+msgstr ""
+
+msgid "Duplicate Tab"
+msgstr ""
+
+msgid "Copy Link"
+msgstr ""
+
+msgid "Close Other Tabs"
+msgstr ""
+
+msgid "Link copied to clipboard"
 msgstr ""
 
 msgid "Fullscreen"
@@ -63,10 +99,22 @@ msgstr ""
 msgid "Reset Zoom"
 msgstr ""
 
+msgid "Keyboard Shortcuts"
+msgstr ""
+
 msgid "About Figment"
 msgstr ""
 
 msgid "Main Menu"
+msgstr ""
+
+msgid "Tabs"
+msgstr ""
+
+msgid "Navigation"
+msgstr ""
+
+msgid "View & Fonts"
 msgstr ""
 
 msgid "Port {port} is already in use — using existing font agent"
@@ -91,6 +139,9 @@ msgid "Scanning local fonts… {done} / {total}"
 msgstr ""
 
 msgid "Loaded {families} font families ({faces} faces)"
+msgstr ""
+
+msgid "Font changes detected ({families} families, {faces} faces)"
 msgstr ""
 
 msgid "Local Fonts"

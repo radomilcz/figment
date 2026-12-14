@@ -136,6 +136,13 @@ pub fn default_font_directories() -> Vec<PathBuf> {
         PathBuf::from("/usr/share/fonts"),
         PathBuf::from("/usr/local/share/fonts"),
     ];
+    // Flatpak sandbox exposes host fonts under /run/host/fonts and /run/host/user-fonts
+    for flatpak_dir in ["/run/host/fonts", "/run/host/user-fonts"] {
+        let p = PathBuf::from(flatpak_dir);
+        if p.exists() {
+            dirs.push(p);
+        }
+    }
     if let Some(data_dir) = dirs::data_local_dir() {
         dirs.push(data_dir.join("fonts"));
     }

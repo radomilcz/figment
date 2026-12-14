@@ -1,0 +1,79 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<component type="desktop-application">
+  <id>io.github.radomilcz.Figment</id>
+  <metadata_license>CC0-1.0</metadata_license>
+  <project_license>GPL-3.0-or-later</project_license>
+
+  <name>Figment</name>
+  <summary>Native GNOME client for Figma with tabs and local fonts</summary>
+  <summary xml:lang="cs">Nativní GNOME klient pro Figmu se záložkami a lokálními písmy</summary>
+
+  <developer id="io.github.radomilcz">
+    <name>Radomil Martinec</name>
+  </developer>
+
+  <description>
+    <p>
+      Figment is a lightweight, native GNOME desktop wrapper for Figma built with Rust,
+      GTK4, libadwaita, and WebKitGTK. It brings local Linux font support, integrated
+      GNOME tabs, and desktop integration without Electron overhead.
+    </p>
+    <p xml:lang="cs">
+      Figment je lehký nativní GNOME klient pro Figmu postavený v jazyce Rust na GTK4,
+      libadwaita a WebKitGTK. Přináší podporu lokálních linuxových písem, integrované
+      záložky a napojení na pracovní prostředí bez režie Electronu.
+    </p>
+    <ul>
+      <li>Compact unified GNOME header bar with integrated tabs, pinning, and Tab Overview</li>
+      <li xml:lang="cs">Kompaktní hlavička GNOME s integrovanými záložkami, připínáním a přehledem karet</li>
+      <li>Built-in local font server with live directory watching and custom font folders</li>
+      <li xml:lang="cs">Vestavěný lokální server písem s automatickým sledováním složek a vlastními adresáři</li>
+      <li>Searchable local font browser right inside the app</li>
+      <li xml:lang="cs">Prohledávatelný seznam načtených lokálních písem přímo v aplikaci</li>
+      <li>Persistent sessions, OAuth sign-in popups, desktop notifications, and figma:// deep links</li>
+      <li xml:lang="cs">Trvalé přihlášení, OAuth přihlašovací okna, systémová oznámení a otevírání odkazů figma://</li>
+    </ul>
+  </description>
+
+  <launchable type="desktop-id">io.github.radomilcz.Figment.desktop</launchable>
+
+  <url type="homepage">https://github.com/radomilcz/figment</url>
+  <url type="bugtracker">https://github.com/radomilcz/figment/issues</url>
+  <url type="vcs-browser">https://github.com/radomilcz/figment</url>
+
+  <branding>
+    <color type="primary" scheme_preference="light">#99c1f1</color>
+    <color type="primary" scheme_preference="dark">#2b2640</color>
+  </branding>
+
+  <requires>
+    <display_length compare="ge">640</display_length>
+  </requires>
+
+  <recommends>
+    <control>pointing</control>
+    <control>keyboard</control>
+  </recommends>
+
+  <content_rating type="oars-1.1" />
+
+  <releases>
+    <release version="0.2.0" date="2026-12-14">
+      <description>
+        <ul>
+          <li>Original GNOME HIG Bézier vector app icon and symbolic icon</li>
+          <li>Automatic font directory watching via inotify</li>
+          <li>Tab context menu, tab pinning, Ctrl+1–9 switching, and Ctrl+L copy link</li>
+          <li>Native desktop notifications and Keyboard Shortcuts dialog (Ctrl+?)</li>
+          <li>Redesigned GNOME HIG Local Fonts dialog with searchable font browser and custom folders</li>
+          <li>Flatpak host font discovery (/run/host/fonts) and RPM/Flatpak packaging files</li>
+        </ul>
+      </description>
+    </release>
+    <release version="0.1.0" date="2026-12-14">
+      <description>
+        <p>Initial release with native GNOME tabs, local font server, session persistence, and gettext i18n.</p>
+      </description>
+    </release>
+  </releases>
+</component>

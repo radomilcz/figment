@@ -1,51 +1,78 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 128 128">
   <defs>
-    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0%" stop-color="#241f31"/>
-      <stop offset="100%" stop-color="#1a1625"/>
+    <!-- GNOME HIG dark slate-indigo tile -->
+    <linearGradient id="tileBg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#2b2640"/>
+      <stop offset="100%" stop-color="#191624"/>
     </linearGradient>
-    <linearGradient id="topShadow" x1="0" y1="0" x2="0" y2="1">
+    <linearGradient id="tileSheen" x1="0" y1="0" x2="0" y2="1">
       <stop offset="0%" stop-color="#ffffff" stop-opacity="0.14"/>
       <stop offset="100%" stop-color="#ffffff" stop-opacity="0"/>
     </linearGradient>
-    <linearGradient id="coral" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0%" stop-color="#ff7b63"/>
-      <stop offset="100%" stop-color="#e01b24"/>
+    <!-- Signature vector Bézier stroke gradient (GNOME palette) -->
+    <linearGradient id="bezierGrad" x1="28" y1="92" x2="100" y2="36" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#62a0ea"/>
+      <stop offset="50%" stop-color="#c061cb"/>
+      <stop offset="100%" stop-color="#ff7b63"/>
     </linearGradient>
-    <linearGradient id="violet" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0%" stop-color="#c061cb"/>
-      <stop offset="100%" stop-color="#813d9c"/>
+    <linearGradient id="accentGlow" x1="24" y1="96" x2="104" y2="32" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#3584e4" stop-opacity="0.35"/>
+      <stop offset="50%" stop-color="#9141ac" stop-opacity="0.30"/>
+      <stop offset="100%" stop-color="#e01b24" stop-opacity="0.35"/>
     </linearGradient>
-    <linearGradient id="mint" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0%" stop-color="#57e389"/>
+    <linearGradient id="handleMint" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#8ff0a4"/>
       <stop offset="100%" stop-color="#26a269"/>
     </linearGradient>
-    <linearGradient id="sky" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0%" stop-color="#62a0ea"/>
-      <stop offset="100%" stop-color="#1c71d8"/>
-    </linearGradient>
-    <linearGradient id="amber" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0%" stop-color="#ffa348"/>
+    <linearGradient id="handleAmber" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#ffbe6f"/>
       <stop offset="100%" stop-color="#e66100"/>
     </linearGradient>
   </defs>
 
-  <!-- Subtle GNOME HIG base shadow -->
-  <rect x="12" y="16" width="104" height="104" rx="26" fill="#000000" fill-opacity="0.28"/>
-  <!-- Main squircle body -->
-  <rect x="12" y="12" width="104" height="104" rx="26" fill="url(#bg)"/>
-  <rect x="12" y="12" width="104" height="52" rx="26" fill="url(#topShadow)"/>
-  <rect x="13" y="13" width="102" height="102" rx="25" fill="none" stroke="#ffffff" stroke-opacity="0.10" stroke-width="2"/>
+  <!-- Subtle GNOME HIG drop shadow & bottom edge -->
+  <rect x="12" y="16" width="104" height="104" rx="26" fill="#0d0b14" fill-opacity="0.45"/>
+  <rect x="12" y="14" width="104" height="104" rx="26" fill="#13101d"/>
 
-  <!-- Modular Figma-inspired geometric F mark (GNOME palette) -->
-  <!-- Top-left pill -->
-  <path d="M 50 28 H 64 V 54 H 50 A 13 13 0 0 1 50 28 Z" fill="url(#coral)"/>
-  <!-- Top-right pill -->
-  <path d="M 64 28 H 78 A 13 13 0 0 1 78 54 H 64 Z" fill="url(#amber)"/>
-  <!-- Middle-left pill -->
-  <path d="M 50 54 H 64 V 80 H 50 A 13 13 0 0 1 50 54 Z" fill="url(#violet)"/>
-  <!-- Middle-right circle -->
-  <circle cx="77" cy="67" r="13" fill="url(#sky)"/>
-  <!-- Bottom-left teardrop -->
-  <path d="M 50 80 H 64 V 93 A 13 13 0 1 1 50 80 Z" fill="url(#mint)"/>
+  <!-- Main rounded tile -->
+  <rect x="12" y="12" width="104" height="104" rx="26" fill="url(#tileBg)"/>
+  <rect x="12" y="12" width="104" height="52" rx="26" fill="url(#tileSheen)"/>
+
+  <!-- Faint architectural canvas grid -->
+  <g stroke="#ffffff" stroke-opacity="0.06" stroke-width="1.5">
+    <line x1="42" y1="22" x2="42" y2="106"/>
+    <line x1="64" y1="22" x2="64" y2="106"/>
+    <line x1="86" y1="22" x2="86" y2="106"/>
+    <line x1="22" y1="42" x2="106" y2="42"/>
+    <line x1="22" y1="64" x2="106" y2="64"/>
+    <line x1="22" y1="86" x2="106" y2="86"/>
+  </g>
+
+  <!-- Tangent control handle lines -->
+  <g stroke="#ffffff" stroke-opacity="0.38" stroke-width="2.5" stroke-linecap="round">
+    <line x1="36" y1="88" x2="36" y2="42"/>
+    <line x1="92" y1="40" x2="92" y2="86"/>
+  </g>
+
+  <!-- Soft outer glow under the Bézier curve -->
+  <path d="M 36 88 C 36 44, 92 84, 92 40"
+        fill="none" stroke="url(#accentGlow)" stroke-width="18" stroke-linecap="round"/>
+
+  <!-- Primary bold vector Bézier curve -->
+  <path d="M 36 88 C 36 44, 92 84, 92 40"
+        fill="none" stroke="url(#bezierGrad)" stroke-width="10" stroke-linecap="round"/>
+
+  <!-- Circular tangent control handles -->
+  <circle cx="36" cy="42" r="7.5" fill="url(#handleMint)" stroke="#191624" stroke-width="2.5"/>
+  <circle cx="92" cy="86" r="7.5" fill="url(#handleAmber)" stroke="#191624" stroke-width="2.5"/>
+
+  <!-- Crisp square anchor nodes on curve endpoints -->
+  <rect x="28" y="80" width="16" height="16" rx="4" fill="#ffffff" stroke="#1c71d8" stroke-width="3.5"/>
+  <rect x="84" y="32" width="16" height="16" rx="4" fill="#ffffff" stroke="#e01b24" stroke-width="3.5"/>
+
+  <!-- Center midpoint diamond spark -->
+  <path d="M 64 56 L 70 64 L 64 72 L 58 64 Z" fill="#ffffff" fill-opacity="0.92"/>
+
+  <!-- Crisp inner border highlight -->
+  <rect x="13" y="13" width="102" height="102" rx="25" fill="none" stroke="#ffffff" stroke-opacity="0.12" stroke-width="2"/>
 </svg>

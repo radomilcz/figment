@@ -7,6 +7,8 @@ pub const DEFAULT_FIGMA_URL: &str = "https://www.figma.com/files/recents-and-sha
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct SessionState {
     pub tabs: Vec<String>,
+    #[serde(default)]
+    pub pinned_tabs: Vec<bool>,
     pub active_index: usize,
     pub width: i32,
     pub height: i32,
@@ -17,6 +19,7 @@ impl Default for SessionState {
     fn default() -> Self {
         Self {
             tabs: vec![DEFAULT_FIGMA_URL.to_string()],
+            pinned_tabs: vec![false],
             active_index: 0,
             width: 1440,
             height: 900,
@@ -101,9 +104,19 @@ impl SessionState {
             return Self::default();
         };
         let mut state: Self = serde_json::from_str(&content).unwrap_or_default();
-        state.tabs.retain(|u| is_valid_restorable_url(u));
+        let mut filtered_tabs = Vec::new();
+        let mut filtered_pinned = Vec::new();
+        for (idx, u) in state.tabs.into_iter().enumerate() {
+            if is_valid_restorable_url(&u) {
+                filtered_tabs.push(u);
+                filtered_pinned.push(*state.pinned_tabs.get(idx).unwrap_or(&false));
+            }
+        }
+        state.tabs = filtered_tabs;
+        state.pinned_tabs = filtered_pinned;
         if state.tabs.is_empty() {
             state.tabs.push(DEFAULT_FIGMA_URL.to_string());
+            state.pinned_tabs.push(false);
         }
         if state.active_index >= state.tabs.len() {
             state.active_index = 0;

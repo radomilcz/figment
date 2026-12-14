@@ -1,0 +1,44 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+    tags: ['v*']
+  pull_request:
+
+jobs:
+  check-and-test:
+    runs-on: ubuntu-latest
+    container:
+      image: fedora:latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install build dependencies
+        run: |
+          dnf install -y \
+            rust cargo clippy gcc pkgconf-pkg-config \
+            gtk4-devel libadwaita-devel webkitgtk6.0-devel \
+            gettext desktop-file-utils appstream \
+            dejavu-sans-fonts
+
+      - name: Validate translations
+        run: |
+          for po in po/*.po; do
+            echo "Checking $po"
+            msgfmt --check --statistics "$po" -o /dev/null
+          done
+
+      - name: Validate desktop entry and AppStream metainfo
+        run: |
+          desktop-file-validate data/io.github.radomilcz.Figment.desktop
+          appstreamcli validate --no-net data/io.github.radomilcz.Figment.metainfo.xml
+
+      - name: Run unit tests
+        run: cargo test --locked
+
+      - name: Run clippy
+        run: cargo clippy --locked --all-targets -- -D warnings
+
+      - name: Build release binary
+        run: cargo build --release --locked

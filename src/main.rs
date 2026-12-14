@@ -2,6 +2,7 @@ mod font_server;
 mod fonts;
 mod i18n;
 mod session;
+mod watcher;
 mod window;
 
 use crate::font_server::{FontServerStatus, start_font_servers};
@@ -46,8 +47,11 @@ fn main() -> glib::ExitCode {
     app.set_accels_for_action("win.prev-tab", &["<Primary><Shift>Tab", "<Primary>Page_Up"]);
     app.set_accels_for_action("win.reload-tab", &["<Primary>r", "F5"]);
     app.set_accels_for_action("win.tab-overview", &["<Primary><Shift>o"]);
+    app.set_accels_for_action("win.copy-url", &["<Primary>l"]);
     app.set_accels_for_action("win.toggle-fullscreen", &["F11"]);
     app.set_accels_for_action("win.reload-fonts", &["<Primary><Shift>f"]);
+    app.set_accels_for_action("win.show-fonts-info", &["<Primary>comma"]);
+    app.set_accels_for_action("win.show-shortcuts", &["<Primary>question"]);
     app.set_accels_for_action("win.toggle-inspector", &["<Primary><Shift>i"]);
     app.set_accels_for_action("win.go-home", &["<Alt>Home"]);
     app.set_accels_for_action("win.go-back", &["<Alt>Left"]);
@@ -55,6 +59,10 @@ fn main() -> glib::ExitCode {
     app.set_accels_for_action("win.zoom-in", &["<Primary>plus", "<Primary>equal"]);
     app.set_accels_for_action("win.zoom-out", &["<Primary>minus"]);
     app.set_accels_for_action("win.zoom-reset", &["<Primary>0"]);
+
+    for idx in 1..=9 {
+        app.set_accels_for_action(&format!("win.select-tab-{idx}"), &[&format!("<Primary>{idx}")]);
+    }
 
     let main_win: Rc<RefCell<Option<FigmentWindow>>> = Rc::new(RefCell::new(None));
 
