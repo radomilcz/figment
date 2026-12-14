@@ -6,7 +6,7 @@ mod window;
 
 use crate::font_server::{FontServerStatus, start_font_servers};
 use crate::fonts::{FontCatalog, SharedFontCatalog};
-use crate::session::normalize_figma_url;
+use crate::session::{AppConfig, normalize_figma_url};
 use crate::window::FigmentWindow;
 use gtk4::{gio, glib, prelude::*};
 use libadwaita as adw;
@@ -19,8 +19,10 @@ pub const APP_ID: &str = "io.github.radomilcz.Figment";
 fn main() -> glib::ExitCode {
     i18n::init();
 
-    // Scan local fonts upfront so Figma sees them immediately on first page load
-    let catalog: SharedFontCatalog = Arc::new(RwLock::new(FontCatalog::scan()));
+    // Scan local fonts (including user-added custom directories) upfront
+    let app_config = AppConfig::load();
+    let catalog: SharedFontCatalog =
+        Arc::new(RwLock::new(FontCatalog::scan(&app_config.custom_font_dirs)));
     {
         let g = catalog.read().unwrap();
         eprintln!(

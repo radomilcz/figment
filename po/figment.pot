@@ -96,23 +96,58 @@ msgstr ""
 msgid "Port {port} is in use by another process"
 msgstr ""
 
-msgid ""
-"Font server: {server}\n"
-"Found: {families} families ({faces} faces in {files} files)\n"
-"\n"
-"Scanned directories:\n"
-"{dirs}\n"
-"\n"
-"After installing new fonts, choose “Reload Local Fonts” (Ctrl+Shift+F) and reload the Figma tab."
-msgstr ""
-
 msgid "Local Fonts for Figma"
 msgstr ""
 
-msgid "Reload"
+msgid "Font Server"
 msgstr ""
 
-msgid "Close"
+msgid "After adding or removing font folders, reload the Figma tab to see changes in the font picker."
+msgstr ""
+
+msgid "Local Font Helper"
+msgstr ""
+
+msgid "Rescan"
+msgstr ""
+
+msgid "Indexed Fonts"
+msgstr ""
+
+msgid "{families} families • {faces} faces • {files} files"
+msgstr ""
+
+msgid "Custom Watched Folders"
+msgstr ""
+
+msgid "Add extra folders with fonts (e.g. brand fonts or /mnt/Windows/Windows/Fonts)."
+msgstr ""
+
+msgid "Add Custom Folder"
+msgstr ""
+
+msgid "Add Folder…"
+msgstr ""
+
+msgid "No custom folders added yet"
+msgstr ""
+
+msgid "Click “Add Folder…” above to include additional font directories"
+msgstr ""
+
+msgid "{path} (not found)"
+msgstr ""
+
+msgid "Remove Folder"
+msgstr ""
+
+msgid "Choose Font Folder"
+msgstr ""
+
+msgid "This folder is already watched"
+msgstr ""
+
+msgid "System Font Folders"
 msgstr ""
 
 msgid "Native GNOME (GTK4 + libadwaita + WebKitGTK) wrapper for Figma with tabs and built-in local font support."

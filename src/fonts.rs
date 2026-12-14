@@ -29,25 +29,31 @@ pub struct FontCatalog {
     pub files: BTreeMap<String, Vec<FigmaFontFace>>,
     pub allowed_paths: HashSet<PathBuf>,
     pub total_faces: usize,
-    pub scanned_dirs: Vec<PathBuf>,
+    pub default_dirs: Vec<PathBuf>,
+    pub custom_dirs: Vec<PathBuf>,
 }
 
 pub type SharedFontCatalog = Arc<RwLock<FontCatalog>>;
 
 impl FontCatalog {
-    pub fn scan() -> Self {
-        Self::scan_with_progress(|_, _| {})
+    pub fn scan(custom_dirs: &[PathBuf]) -> Self {
+        Self::scan_with_progress(custom_dirs, |_, _| {})
     }
 
-    pub fn scan_with_progress<F>(mut on_progress: F) -> Self
+    pub fn scan_with_progress<F>(custom_dirs: &[PathBuf], mut on_progress: F) -> Self
     where
         F: FnMut(usize, usize),
     {
-        let dirs = font_directories();
+        let default_dirs = default_font_directories();
+        let mut all_dirs = default_dirs.clone();
+        for d in custom_dirs {
+            all_dirs.push(d.clone());
+        }
+
         let mut candidate_files: Vec<PathBuf> = Vec::new();
         let mut seen_canonical: HashSet<PathBuf> = HashSet::new();
 
-        for dir in &dirs {
+        for dir in &all_dirs {
             if !dir.exists() {
                 continue;
             }
@@ -87,7 +93,8 @@ impl FontCatalog {
             files,
             allowed_paths,
             total_faces,
-            scanned_dirs: dirs,
+            default_dirs,
+            custom_dirs: custom_dirs.to_vec(),
         }
     }
 
@@ -109,7 +116,7 @@ impl FontCatalog {
     }
 }
 
-pub fn font_directories() -> Vec<PathBuf> {
+pub fn default_font_directories() -> Vec<PathBuf> {
     let mut dirs = vec![
         PathBuf::from("/usr/share/fonts"),
         PathBuf::from("/usr/local/share/fonts"),
@@ -218,7 +225,7 @@ mod tests {
 
     #[test]
     fn scans_system_fonts() {
-        let cat = FontCatalog::scan();
+        let cat = FontCatalog::scan(&[]);
         assert!(cat.total_faces > 0, "expected local fonts on Fedora");
         assert!(!cat.files.is_empty());
         assert_eq!(cat.files.len(), cat.allowed_paths.len());

@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: figment 0.1.0\n"
 "Report-Msgid-Bugs-To: https://github.com/radomilcz/figment/issues\n"
-"PO-Revision-Date: 2026-12-14 23:05+0100\n"
+"PO-Revision-Date: 2026-12-14 23:15+0100\n"
 "Last-Translator: Radomil Martinec <107274849+radomilcz@users.noreply.github.com>\n"
 "Language-Team: Czech\n"
 "Language: cs\n"
@@ -100,31 +100,59 @@ msgstr "Aktivní na http://127.0.0.1:{port}"
 msgid "Port {port} is in use by another process"
 msgstr "Port {port} je obsazen jiným procesem"
 
-msgid ""
-"Font server: {server}\n"
-"Found: {families} families ({faces} faces in {files} files)\n"
-"\n"
-"Scanned directories:\n"
-"{dirs}\n"
-"\n"
-"After installing new fonts, choose “Reload Local Fonts” (Ctrl+Shift+F) and reload the Figma tab."
-msgstr ""
-"Server písem: {server}\n"
-"Nalezeno: {families} rodin ({faces} řezů v {files} souborech)\n"
-"\n"
-"Prohledávané složky:\n"
-"{dirs}\n"
-"\n"
-"Po přidání nových písem zvolte „Znovu načíst lokální písma“ (Ctrl+Shift+F) a obnovte záložku Figmy."
-
 msgid "Local Fonts for Figma"
 msgstr "Lokální písma pro Figmu"
 
-msgid "Reload"
+msgid "Font Server"
+msgstr "Server písem"
+
+msgid "After adding or removing font folders, reload the Figma tab to see changes in the font picker."
+msgstr "Po přidání nebo odebrání složek písem obnovte záložku Figmy, aby se změny projevily ve výběru písem."
+
+msgid "Local Font Helper"
+msgstr "Lokální služba písem"
+
+msgid "Rescan"
 msgstr "Znovu načíst"
 
-msgid "Close"
-msgstr "Zavřít"
+msgid "Indexed Fonts"
+msgstr "Načtená písma"
+
+msgid "{families} families • {faces} faces • {files} files"
+msgstr "{families} rodin • {faces} řezů • {files} souborů"
+
+msgid "Custom Watched Folders"
+msgstr "Vlastní sledované složky"
+
+msgid "Add extra folders with fonts (e.g. brand fonts or /mnt/Windows/Windows/Fonts)."
+msgstr "Přidejte další složky s písmy (např. firemní písma nebo /mnt/Windows/Windows/Fonts)."
+
+msgid "Add Custom Folder"
+msgstr "Přidat vlastní složku"
+
+msgid "Add Folder…"
+msgstr "Přidat složku…"
+
+msgid "No custom folders added yet"
+msgstr "Zatím nejsou přidané žádné vlastní složky"
+
+msgid "Click “Add Folder…” above to include additional font directories"
+msgstr "Kliknutím na „Přidat složku…“ výše přidáte další adresáře s písmy"
+
+msgid "{path} (not found)"
+msgstr "{path} (nenalezeno)"
+
+msgid "Remove Folder"
+msgstr "Odebrat složku"
+
+msgid "Choose Font Folder"
+msgstr "Vyberte složku s písmy"
+
+msgid "This folder is already watched"
+msgstr "Tato složka už je sledovaná"
+
+msgid "System Font Folders"
+msgstr "Výchozí systémové složky"
 
 msgid "Native GNOME (GTK4 + libadwaita + WebKitGTK) wrapper for Figma with tabs and built-in local font support."
 msgstr "Nativní GNOME (GTK4 + libadwaita + WebKitGTK) obal pro Figmu se záložkami a vestavěnou podporou lokálních písem."

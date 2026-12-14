@@ -45,6 +45,55 @@ fn session_file_path() -> PathBuf {
     app_data_dir().join("session.json")
 }
 
+fn config_file_path() -> PathBuf {
+    app_data_dir().join("config.json")
+}
+
+#[derive(Debug, Clone, Default, Serialize, Deserialize)]
+pub struct AppConfig {
+    pub custom_font_dirs: Vec<PathBuf>,
+}
+
+impl AppConfig {
+    pub fn load() -> Self {
+        let path = config_file_path();
+        let Ok(content) = fs::read_to_string(&path) else {
+            return Self::default();
+        };
+        serde_json::from_str(&content).unwrap_or_default()
+    }
+
+    pub fn save(&self) {
+        let path = config_file_path();
+        if let Ok(json) = serde_json::to_string_pretty(self) {
+            let _ = fs::write(path, json);
+        }
+    }
+
+    pub fn add_font_dir(&mut self, dir: PathBuf) -> bool {
+        let canonical = fs::canonicalize(&dir).unwrap_or(dir);
+        if self.custom_font_dirs.iter().any(|existing| {
+            fs::canonicalize(existing).unwrap_or_else(|_| existing.clone()) == canonical
+        }) {
+            return false;
+        }
+        self.custom_font_dirs.push(canonical);
+        self.save();
+        true
+    }
+
+    pub fn remove_font_dir(&mut self, dir: &PathBuf) -> bool {
+        let before = self.custom_font_dirs.len();
+        self.custom_font_dirs.retain(|d| d != dir);
+        if self.custom_font_dirs.len() != before {
+            self.save();
+            true
+        } else {
+            false
+        }
+    }
+}
+
 impl SessionState {
     pub fn load() -> Self {
         let path = session_file_path();

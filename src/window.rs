@@ -1,7 +1,7 @@
 use crate::font_server::{FontServerStatus, PRIMARY_PORT};
 use crate::fonts::{FontCatalog, SharedFontCatalog};
 use crate::i18n::{tr, tr_f};
-use crate::session::{DEFAULT_FIGMA_URL, SessionState, app_cache_dir, app_data_dir};
+use crate::session::{AppConfig, DEFAULT_FIGMA_URL, SessionState, app_cache_dir, app_data_dir};
 use gtk4::{gdk, gio, glib, prelude::*};
 use libadwaita as adw;
 use libadwaita::prelude::*;
@@ -32,6 +32,7 @@ pub struct FigmentWindow {
     network_session: NetworkSession,
     web_settings: Settings,
     catalog: SharedFontCatalog,
+    app_config: Rc<RefCell<AppConfig>>,
     font_status: FontServerStatus,
     back_btn: gtk4::Button,
     forward_btn: gtk4::Button,
@@ -245,6 +246,7 @@ impl FigmentWindow {
             network_session,
             web_settings,
             catalog,
+            app_config: Rc::new(RefCell::new(AppConfig::load())),
             font_status,
             back_btn,
             forward_btn,
@@ -672,156 +674,17 @@ impl FigmentWindow {
             let this = self.clone();
             let act = gio::SimpleAction::new("reload-fonts", None);
             act.connect_activate(move |_, _| {
-                if this.is_scanning_fonts.replace(true) {
-                    return;
-                }
-
-                this.font_scan_bar.set_fraction(0.0);
-                this.font_scan_label.set_text(&tr("Scanning local fonts…"));
-                this.font_scan_revealer.set_reveal_child(true);
-
-                enum ScanEvent {
-                    Progress(usize, usize),
-                    Done(usize, usize),
-                }
-
-                let catalog = this.catalog.clone();
-                let this_ui = this.clone();
-                let (tx, rx) = std::sync::mpsc::channel::<ScanEvent>();
-
-                thread::spawn(move || {
-                    let mut last_sent = 0usize;
-                    let fresh = FontCatalog::scan_with_progress(|done, total| {
-                        if done == 0 || done == total || done.saturating_sub(last_sent) >= 5 {
-                            last_sent = done;
-                            let _ = tx.send(ScanEvent::Progress(done, total));
-                        }
-                    });
-                    let families = fresh.family_count();
-                    let faces = fresh.total_faces;
-                    if let Ok(mut guard) = catalog.write() {
-                        *guard = fresh;
-                    }
-                    let _ = tx.send(ScanEvent::Done(families, faces));
-                });
-
-                glib::timeout_add_local(std::time::Duration::from_millis(25), move || {
-                    let mut finished = None;
-                    while let Ok(ev) = rx.try_recv() {
-                        match ev {
-                            ScanEvent::Progress(done, total) => {
-                                let frac = if total > 0 {
-                                    (done as f64 / total as f64).clamp(0.0, 1.0)
-                                } else {
-                                    1.0
-                                };
-                                this_ui.font_scan_bar.set_fraction(frac);
-                                this_ui.font_scan_label.set_text(&tr_f(
-                                    "Scanning local fonts… {done} / {total}",
-                                    &[
-                                        ("done", done.to_string()),
-                                        ("total", total.to_string()),
-                                    ],
-                                ));
-                            }
-                            ScanEvent::Done(families, faces) => {
-                                finished = Some((families, faces));
-                            }
-                        }
-                    }
-
-                    if let Some((families, faces)) = finished {
-                        this_ui.font_scan_bar.set_fraction(1.0);
-                        this_ui.font_scan_label.set_text(&tr_f(
-                            "Loaded {families} font families ({faces} faces)",
-                            &[
-                                ("families", families.to_string()),
-                                ("faces", faces.to_string()),
-                            ],
-                        ));
-                        this_ui.show_toast(&tr_f(
-                            "Loaded {families} font families ({faces} faces)",
-                            &[
-                                ("families", families.to_string()),
-                                ("faces", faces.to_string()),
-                            ],
-                        ));
-
-                        let rev = this_ui.font_scan_revealer.clone();
-                        let flag = this_ui.is_scanning_fonts.clone();
-                        glib::timeout_add_local_once(
-                            std::time::Duration::from_millis(750),
-                            move || {
-                                rev.set_reveal_child(false);
-                                flag.set(false);
-                            },
-                        );
-                        return glib::ControlFlow::Break;
-                    }
-                    glib::ControlFlow::Continue
-                });
+                this.trigger_font_rescan(None);
             });
             win.add_action(&act);
         }
 
-        // Local fonts status dialog
+        // Local fonts status & custom folders preferences dialog
         {
             let this = self.clone();
             let act = gio::SimpleAction::new("show-fonts-info", None);
             act.connect_activate(move |_, _| {
-                let (families, faces, files, dirs_text) = {
-                    let g = this.catalog.read().unwrap();
-                    let dirs_str = g
-                        .scanned_dirs
-                        .iter()
-                        .map(|d| format!("• {}", d.display()))
-                        .collect::<Vec<_>>()
-                        .join("\n");
-                    (g.family_count(), g.total_faces, g.files.len(), dirs_str)
-                };
-                let server_line = if this.font_status.primary_bound {
-                    tr_f(
-                        "Active on http://127.0.0.1:{port}",
-                        &[("port", PRIMARY_PORT.to_string())],
-                    )
-                } else {
-                    tr_f(
-                        "Port {port} is in use by another process",
-                        &[("port", PRIMARY_PORT.to_string())],
-                    )
-                };
-
-                let body = tr_f(
-                    "Font server: {server}\nFound: {families} families ({faces} faces in {files} files)\n\nScanned directories:\n{dirs}\n\nAfter installing new fonts, choose “Reload Local Fonts” (Ctrl+Shift+F) and reload the Figma tab.",
-                    &[
-                        ("server", server_line),
-                        ("families", families.to_string()),
-                        ("faces", faces.to_string()),
-                        ("files", files.to_string()),
-                        ("dirs", dirs_text),
-                    ],
-                );
-
-                let dialog = adw::AlertDialog::builder()
-                    .heading(&tr("Local Fonts for Figma"))
-                    .body(&body)
-                    .build();
-                dialog.add_response("reload", &tr("Reload"));
-                dialog.add_response("close", &tr("Close"));
-                dialog.set_default_response(Some("close"));
-                dialog.set_close_response("close");
-
-                let win_ref = this.window.clone();
-                dialog.connect_response(None, move |_, resp| {
-                    if resp == "reload" {
-                        let _ = gtk4::prelude::WidgetExt::activate_action(
-                            &win_ref,
-                            "win.reload-fonts",
-                            None,
-                        );
-                    }
-                });
-                dialog.present(Some(&this.window));
+                this.show_fonts_dialog();
             });
             win.add_action(&act);
         }
@@ -845,6 +708,461 @@ impl FigmentWindow {
             });
             win.add_action(&act);
         }
+    }
+
+    fn trigger_font_rescan(&self, on_done: Option<Box<dyn FnOnce()>>) {
+        if self.is_scanning_fonts.replace(true) {
+            return;
+        }
+
+        self.font_scan_bar.set_fraction(0.0);
+        self.font_scan_label.set_text(&tr("Scanning local fonts…"));
+        self.font_scan_revealer.set_reveal_child(true);
+
+        enum ScanEvent {
+            Progress(usize, usize),
+            Done(usize, usize),
+        }
+
+        let custom_dirs = self.app_config.borrow().custom_font_dirs.clone();
+        let catalog = self.catalog.clone();
+        let this_ui = self.clone();
+        let (tx, rx) = std::sync::mpsc::channel::<ScanEvent>();
+
+        thread::spawn(move || {
+            let mut last_sent = 0usize;
+            let fresh = FontCatalog::scan_with_progress(&custom_dirs, |done, total| {
+                if done == 0 || done == total || done.saturating_sub(last_sent) >= 5 {
+                    last_sent = done;
+                    let _ = tx.send(ScanEvent::Progress(done, total));
+                }
+            });
+            let families = fresh.family_count();
+            let faces = fresh.total_faces;
+            if let Ok(mut guard) = catalog.write() {
+                *guard = fresh;
+            }
+            let _ = tx.send(ScanEvent::Done(families, faces));
+        });
+
+        let mut on_done = on_done;
+        glib::timeout_add_local(std::time::Duration::from_millis(25), move || {
+            let mut finished = None;
+            while let Ok(ev) = rx.try_recv() {
+                match ev {
+                    ScanEvent::Progress(done, total) => {
+                        let frac = if total > 0 {
+                            (done as f64 / total as f64).clamp(0.0, 1.0)
+                        } else {
+                            1.0
+                        };
+                        this_ui.font_scan_bar.set_fraction(frac);
+                        this_ui.font_scan_label.set_text(&tr_f(
+                            "Scanning local fonts… {done} / {total}",
+                            &[
+                                ("done", done.to_string()),
+                                ("total", total.to_string()),
+                            ],
+                        ));
+                    }
+                    ScanEvent::Done(families, faces) => {
+                        finished = Some((families, faces));
+                    }
+                }
+            }
+
+            if let Some((families, faces)) = finished {
+                this_ui.font_scan_bar.set_fraction(1.0);
+                this_ui.font_scan_label.set_text(&tr_f(
+                    "Loaded {families} font families ({faces} faces)",
+                    &[
+                        ("families", families.to_string()),
+                        ("faces", faces.to_string()),
+                    ],
+                ));
+                this_ui.show_toast(&tr_f(
+                    "Loaded {families} font families ({faces} faces)",
+                    &[
+                        ("families", families.to_string()),
+                        ("faces", faces.to_string()),
+                    ],
+                ));
+
+                if let Some(cb) = on_done.take() {
+                    cb();
+                }
+
+                let rev = this_ui.font_scan_revealer.clone();
+                let flag = this_ui.is_scanning_fonts.clone();
+                glib::timeout_add_local_once(
+                    std::time::Duration::from_millis(750),
+                    move || {
+                        rev.set_reveal_child(false);
+                        flag.set(false);
+                    },
+                );
+                return glib::ControlFlow::Break;
+            }
+            glib::ControlFlow::Continue
+        });
+    }
+
+    fn show_fonts_dialog(&self) {
+        let dialog = adw::PreferencesDialog::builder()
+            .title(&tr("Local Fonts for Figma"))
+            .content_width(600)
+            .content_height(560)
+            .build();
+
+        let page = adw::PreferencesPage::new();
+
+        // === Group 1: Font Server & Catalog Summary ===
+        let status_group = adw::PreferencesGroup::builder()
+            .title(&tr("Font Server"))
+            .description(&tr("After adding or removing font folders, reload the Figma tab to see changes in the font picker."))
+            .build();
+
+        let server_subtitle = if self.font_status.primary_bound {
+            tr_f(
+                "Active on http://127.0.0.1:{port}",
+                &[("port", PRIMARY_PORT.to_string())],
+            )
+        } else {
+            tr_f(
+                "Port {port} is in use by another process",
+                &[("port", PRIMARY_PORT.to_string())],
+            )
+        };
+
+        let server_row = adw::ActionRow::builder()
+            .title(&tr("Local Font Helper"))
+            .subtitle(&server_subtitle)
+            .build();
+
+        let status_icon = if self.font_status.primary_bound {
+            let ic = gtk4::Image::from_icon_name("emblem-ok-symbolic");
+            ic.add_css_class("success");
+            ic
+        } else {
+            let ic = gtk4::Image::from_icon_name("dialog-warning-symbolic");
+            ic.add_css_class("warning");
+            ic
+        };
+        server_row.add_prefix(&status_icon);
+
+        let rescan_btn = gtk4::Button::builder()
+            .label(&tr("Rescan"))
+            .valign(gtk4::Align::Center)
+            .css_classes(["pill"])
+            .build();
+        server_row.add_suffix(&rescan_btn);
+        status_group.add(&server_row);
+
+        let stats_row = adw::ActionRow::builder()
+            .title(&tr("Indexed Fonts"))
+            .build();
+        stats_row.add_prefix(&gtk4::Image::from_icon_name("font-x-generic-symbolic"));
+        status_group.add(&stats_row);
+
+        // Live helper to refresh Indexed Fonts row subtitle
+        let refresh_stats: Rc<dyn Fn()> = {
+            let catalog = self.catalog.clone();
+            let stats_row = stats_row.clone();
+            Rc::new(move || {
+                let (families, faces, files) = {
+                    let g = catalog.read().unwrap();
+                    (g.family_count(), g.total_faces, g.files.len())
+                };
+                stats_row.set_subtitle(&tr_f(
+                    "{families} families • {faces} faces • {files} files",
+                    &[
+                        ("families", families.to_string()),
+                        ("faces", faces.to_string()),
+                        ("files", files.to_string()),
+                    ],
+                ));
+            })
+        };
+        refresh_stats();
+
+        // Inline progress indicator inside the dialog
+        let dlg_progress = gtk4::ProgressBar::builder()
+            .hexpand(true)
+            .valign(gtk4::Align::Center)
+            .build();
+        let dlg_progress_label = gtk4::Label::builder()
+            .label(&tr("Scanning local fonts…"))
+            .halign(gtk4::Align::Start)
+            .css_classes(["caption", "dim-label"])
+            .build();
+        let dlg_progress_box = gtk4::Box::builder()
+            .orientation(gtk4::Orientation::Vertical)
+            .spacing(6)
+            .margin_top(6)
+            .margin_bottom(6)
+            .build();
+        dlg_progress_box.append(&dlg_progress_label);
+        dlg_progress_box.append(&dlg_progress);
+        let dlg_progress_revealer = gtk4::Revealer::builder()
+            .transition_type(gtk4::RevealerTransitionType::SlideDown)
+            .reveal_child(false)
+            .child(&dlg_progress_box)
+            .build();
+        status_group.add(&dlg_progress_revealer);
+
+        // Shared rescan trigger wired to both dialog progress bar and main window progress bar
+        let run_dialog_rescan: Rc<dyn Fn()> = {
+            let this = self.clone();
+            let refresh_stats = refresh_stats.clone();
+            let dlg_rev = dlg_progress_revealer.clone();
+            let dlg_bar = dlg_progress.clone();
+            let dlg_lbl = dlg_progress_label.clone();
+            let rescan_btn_ref = rescan_btn.clone();
+            Rc::new(move || {
+                if this.is_scanning_fonts.get() {
+                    return;
+                }
+                rescan_btn_ref.set_sensitive(false);
+                dlg_bar.set_fraction(0.0);
+                dlg_lbl.set_text(&tr("Scanning local fonts…"));
+                dlg_rev.set_reveal_child(true);
+
+                // Mirror main window's font_scan_bar progress into dialog's progress bar while scanning
+                let src_bar = this.font_scan_bar.clone();
+                let src_lbl = this.font_scan_label.clone();
+                let d_bar = dlg_bar.clone();
+                let d_lbl = dlg_lbl.clone();
+                let is_scanning = this.is_scanning_fonts.clone();
+                glib::timeout_add_local(std::time::Duration::from_millis(35), move || {
+                    d_bar.set_fraction(src_bar.fraction());
+                    d_lbl.set_text(&src_lbl.text());
+                    if is_scanning.get() {
+                        glib::ControlFlow::Continue
+                    } else {
+                        glib::ControlFlow::Break
+                    }
+                });
+
+                let refresh_done = refresh_stats.clone();
+                let rev_done = dlg_rev.clone();
+                let bar_done = dlg_bar.clone();
+                let btn_done = rescan_btn_ref.clone();
+                this.trigger_font_rescan(Some(Box::new(move || {
+                    bar_done.set_fraction(1.0);
+                    refresh_done();
+                    btn_done.set_sensitive(true);
+                    glib::timeout_add_local_once(
+                        std::time::Duration::from_millis(650),
+                        move || {
+                            rev_done.set_reveal_child(false);
+                        },
+                    );
+                })));
+            })
+        };
+
+        {
+            let run = run_dialog_rescan.clone();
+            rescan_btn.connect_clicked(move |_| run());
+        }
+
+        page.add(&status_group);
+
+        // === Group 2: Custom Watched Folders ===
+        let custom_group = adw::PreferencesGroup::builder()
+            .title(&tr("Custom Watched Folders"))
+            .description(&tr("Add extra folders with fonts (e.g. brand fonts or /mnt/Windows/Windows/Fonts)."))
+            .build();
+
+        let add_folder_btn = gtk4::Button::builder()
+            .css_classes(["flat"])
+            .tooltip_text(&tr("Add Custom Folder"))
+            .build();
+        let add_btn_box = gtk4::Box::new(gtk4::Orientation::Horizontal, 6);
+        add_btn_box.append(&gtk4::Image::from_icon_name("list-add-symbolic"));
+        add_btn_box.append(&gtk4::Label::new(Some(&tr("Add Folder…"))));
+        add_folder_btn.set_child(Some(&add_btn_box));
+        custom_group.set_header_suffix(Some(&add_folder_btn));
+
+        let custom_rows: Rc<RefCell<Vec<gtk4::Widget>>> = Rc::new(RefCell::new(Vec::new()));
+        let rebuild_custom_rows: Rc<RefCell<Option<Rc<dyn Fn()>>>> = Rc::new(RefCell::new(None));
+
+        let rebuild_fn: Rc<dyn Fn()> = {
+            let this = self.clone();
+            let custom_group = custom_group.clone();
+            let custom_rows = custom_rows.clone();
+            let rebuild_ref = rebuild_custom_rows.clone();
+            let run_rescan = run_dialog_rescan.clone();
+            Rc::new(move || {
+                for w in custom_rows.borrow_mut().drain(..) {
+                    custom_group.remove(&w);
+                }
+
+                let dirs = this.app_config.borrow().custom_font_dirs.clone();
+                if dirs.is_empty() {
+                    let empty_row = adw::ActionRow::builder()
+                        .title(&tr("No custom folders added yet"))
+                        .subtitle(&tr("Click “Add Folder…” above to include additional font directories"))
+                        .build();
+                    empty_row.add_css_class("dim-label");
+                    empty_row.add_prefix(&gtk4::Image::from_icon_name("folder-symbolic"));
+                    custom_group.add(&empty_row);
+                    custom_rows.borrow_mut().push(empty_row.upcast());
+                    return;
+                }
+
+                for dir in dirs {
+                    let folder_name = dir
+                        .file_name()
+                        .map(|s| s.to_string_lossy().into_owned())
+                        .unwrap_or_else(|| dir.display().to_string());
+                    let exists = dir.exists();
+                    let subtitle = if exists {
+                        dir.display().to_string()
+                    } else {
+                        tr_f(
+                            "{path} (not found)",
+                            &[("path", dir.display().to_string())],
+                        )
+                    };
+
+                    let row = adw::ActionRow::builder()
+                        .title(&folder_name)
+                        .subtitle(&subtitle)
+                        .build();
+                    row.add_prefix(&gtk4::Image::from_icon_name(if exists {
+                        "folder-symbolic"
+                    } else {
+                        "dialog-warning-symbolic"
+                    }));
+
+                    if exists {
+                        let open_btn = gtk4::Button::builder()
+                            .icon_name("folder-open-symbolic")
+                            .tooltip_text(&tr("Open Folder"))
+                            .valign(gtk4::Align::Center)
+                            .css_classes(["flat"])
+                            .build();
+                        let open_dir = dir.clone();
+                        let win_ref = this.window.clone();
+                        open_btn.connect_clicked(move |_| {
+                            let f = gio::File::for_path(&open_dir);
+                            gtk4::FileLauncher::new(Some(&f)).launch(
+                                Some(&win_ref),
+                                gio::Cancellable::NONE,
+                                |_| {},
+                            );
+                        });
+                        row.add_suffix(&open_btn);
+                    }
+
+                    let remove_btn = gtk4::Button::builder()
+                        .icon_name("user-trash-symbolic")
+                        .tooltip_text(&tr("Remove Folder"))
+                        .valign(gtk4::Align::Center)
+                        .css_classes(["flat"])
+                        .build();
+                    let this_rm = this.clone();
+                    let dir_rm = dir.clone();
+                    let rebuild_rm = rebuild_ref.clone();
+                    let rescan_rm = run_rescan.clone();
+                    remove_btn.connect_clicked(move |_| {
+                        if this_rm.app_config.borrow_mut().remove_font_dir(&dir_rm) {
+                            if let Some(cb) = rebuild_rm.borrow().as_ref() {
+                                cb();
+                            }
+                            rescan_rm();
+                        }
+                    });
+                    row.add_suffix(&remove_btn);
+
+                    custom_group.add(&row);
+                    custom_rows.borrow_mut().push(row.upcast());
+                }
+            })
+        };
+
+        *rebuild_custom_rows.borrow_mut() = Some(rebuild_fn.clone());
+        rebuild_fn();
+
+        {
+            let this = self.clone();
+            let rebuild_add = rebuild_fn.clone();
+            let rescan_add = run_dialog_rescan.clone();
+            add_folder_btn.connect_clicked(move |_| {
+                let chooser = gtk4::FileDialog::builder()
+                    .title(&tr("Choose Font Folder"))
+                    .modal(true)
+                    .build();
+                let this_cb = this.clone();
+                let rebuild_cb = rebuild_add.clone();
+                let rescan_cb = rescan_add.clone();
+                chooser.select_folder(Some(&this.window), gio::Cancellable::NONE, move |res| {
+                    if let Ok(file) = res {
+                        if let Some(path) = file.path() {
+                            if this_cb.app_config.borrow_mut().add_font_dir(path) {
+                                rebuild_cb();
+                                rescan_cb();
+                            } else {
+                                this_cb.show_toast(&tr("This folder is already watched"));
+                            }
+                        }
+                    }
+                });
+            });
+        }
+
+        page.add(&custom_group);
+
+        // === Group 3: Default System Folders ===
+        let system_group = adw::PreferencesGroup::builder()
+            .title(&tr("System Font Folders"))
+            .build();
+
+        let default_dirs = { self.catalog.read().unwrap().default_dirs.clone() };
+        for dir in default_dirs {
+            let exists = dir.exists();
+            let folder_name = dir
+                .file_name()
+                .map(|s| s.to_string_lossy().into_owned())
+                .unwrap_or_else(|| dir.display().to_string());
+            let row = adw::ActionRow::builder()
+                .title(&folder_name)
+                .subtitle(&dir.display().to_string())
+                .build();
+            let icon = gtk4::Image::from_icon_name("folder-symbolic");
+            if !exists {
+                icon.add_css_class("dim-label");
+                row.add_css_class("dim-label");
+            }
+            row.add_prefix(&icon);
+
+            if exists {
+                let open_btn = gtk4::Button::builder()
+                    .icon_name("folder-open-symbolic")
+                    .tooltip_text(&tr("Open Folder"))
+                    .valign(gtk4::Align::Center)
+                    .css_classes(["flat"])
+                    .build();
+                let open_dir = dir.clone();
+                let win_ref = self.window.clone();
+                open_btn.connect_clicked(move |_| {
+                    let f = gio::File::for_path(&open_dir);
+                    gtk4::FileLauncher::new(Some(&f)).launch(
+                        Some(&win_ref),
+                        gio::Cancellable::NONE,
+                        |_| {},
+                    );
+                });
+                row.add_suffix(&open_btn);
+            }
+            system_group.add(&row);
+        }
+
+        page.add(&system_group);
+
+        dialog.add(&page);
+        dialog.present(Some(&self.window));
     }
 
     fn active_webview(&self) -> Option<WebView> {
