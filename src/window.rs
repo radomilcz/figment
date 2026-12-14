@@ -127,6 +127,7 @@ impl FigmentWindow {
         let tab_button = adw::TabButton::builder()
             .view(&tab_view)
             .tooltip_text(&tr("Tab Overview (Ctrl+Shift+O)"))
+            .action_name("win.tab-overview")
             .build();
 
         // Primary menu
