@@ -239,24 +239,20 @@ impl FigmentWindow {
             .enable_new_tab(true)
             .build();
 
-        // Floating "Back" pill button shown only while TabOverview is open (bottom-left, symmetric to New Tab FAB)
+        // Header-bar "Back" button shown only while TabOverview is open (aligned right next to Search button)
         let overview_back_content = gtk4::Box::new(gtk4::Orientation::Horizontal, 6);
         overview_back_content.append(&gtk4::Image::from_icon_name("go-previous-symbolic"));
         overview_back_content.append(&gtk4::Label::new(Some(&tr("Back"))));
         let overview_back_btn = gtk4::Button::builder()
             .child(&overview_back_content)
             .tooltip_text(&tr("Close Tab Overview (Esc)"))
-            .css_classes(["pill", "osd"])
-            .build();
-        let overview_back_revealer = gtk4::Revealer::builder()
-            .transition_type(gtk4::RevealerTransitionType::Crossfade)
-            .transition_duration(150)
-            .reveal_child(false)
+            .css_classes(["flat"])
+            .height_request(34)
             .halign(gtk4::Align::Start)
-            .valign(gtk4::Align::End)
-            .margin_start(18)
-            .margin_bottom(18)
-            .child(&overview_back_btn)
+            .valign(gtk4::Align::Start)
+            .margin_start(46)
+            .margin_top(6)
+            .visible(false)
             .build();
 
         {
@@ -266,15 +262,15 @@ impl FigmentWindow {
             });
         }
         {
-            let rev = overview_back_revealer.clone();
+            let btn = overview_back_btn.clone();
             tab_overview.connect_open_notify(move |ov| {
-                rev.set_reveal_child(ov.is_open());
+                btn.set_visible(ov.is_open());
             });
         }
 
         let overview_overlay = gtk4::Overlay::new();
         overview_overlay.set_child(Some(&tab_overview));
-        overview_overlay.add_overlay(&overview_back_revealer);
+        overview_overlay.add_overlay(&overview_back_btn);
 
         let toast_overlay = adw::ToastOverlay::new();
         toast_overlay.set_child(Some(&overview_overlay));
