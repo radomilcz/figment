@@ -1,0 +1,211 @@
+use serde::Serialize;
+use std::collections::{BTreeMap, HashSet};
+use std::fs;
+use std::path::{Path, PathBuf};
+use std::sync::{Arc, RwLock};
+use ttf_parser::{Face, name_id};
+use walkdir::WalkDir;
+
+#[derive(Debug, Clone, Serialize)]
+pub struct FigmaFontFace {
+    pub family: String,
+    pub id: String,
+    pub italic: bool,
+    pub postscript: String,
+    pub stretch: u16,
+    pub style: String,
+    pub weight: u16,
+}
+
+#[derive(Debug, Clone, Serialize)]
+pub struct FontFilesResponse {
+    pub version: u32,
+    #[serde(rename = "fontFiles")]
+    pub font_files: BTreeMap<String, Vec<FigmaFontFace>>,
+}
+
+#[derive(Debug, Default)]
+pub struct FontCatalog {
+    pub files: BTreeMap<String, Vec<FigmaFontFace>>,
+    pub allowed_paths: HashSet<PathBuf>,
+    pub total_faces: usize,
+    pub scanned_dirs: Vec<PathBuf>,
+}
+
+pub type SharedFontCatalog = Arc<RwLock<FontCatalog>>;
+
+impl FontCatalog {
+    pub fn scan() -> Self {
+        let dirs = font_directories();
+        let mut files: BTreeMap<String, Vec<FigmaFontFace>> = BTreeMap::new();
+        let mut allowed_paths: HashSet<PathBuf> = HashSet::new();
+        let mut seen_canonical: HashSet<PathBuf> = HashSet::new();
+        let mut total_faces = 0usize;
+
+        for dir in &dirs {
+            if !dir.exists() {
+                continue;
+            }
+            for entry in WalkDir::new(dir).follow_links(true).into_iter().flatten() {
+                let path = entry.path();
+                if !path.is_file() || !is_font_extension(path) {
+                    continue;
+                }
+                let canonical = fs::canonicalize(path).unwrap_or_else(|_| path.to_path_buf());
+                if !seen_canonical.insert(canonical.clone()) {
+                    continue;
+                }
+                let Some(path_str) = canonical.to_str() else {
+                    continue;
+                };
+                if let Some(faces) = parse_font_file(&canonical) {
+                    if !faces.is_empty() {
+                        total_faces += faces.len();
+                        allowed_paths.insert(canonical.clone());
+                        files.insert(path_str.to_string(), faces);
+                    }
+                }
+            }
+        }
+
+        Self {
+            files,
+            allowed_paths,
+            total_faces,
+            scanned_dirs: dirs,
+        }
+    }
+
+    pub fn to_response(&self) -> FontFilesResponse {
+        FontFilesResponse {
+            version: 4,
+            font_files: self.files.clone(),
+        }
+    }
+
+    pub fn family_count(&self) -> usize {
+        let mut families = HashSet::new();
+        for faces in self.files.values() {
+            for face in faces {
+                families.insert(face.family.as_str());
+            }
+        }
+        families.len()
+    }
+}
+
+pub fn font_directories() -> Vec<PathBuf> {
+    let mut dirs = vec![
+        PathBuf::from("/usr/share/fonts"),
+        PathBuf::from("/usr/local/share/fonts"),
+    ];
+    if let Some(data_dir) = dirs::data_local_dir() {
+        dirs.push(data_dir.join("fonts"));
+    }
+    if let Some(home) = dirs::home_dir() {
+        dirs.push(home.join(".fonts"));
+    }
+    // Deduplicate while preserving order
+    let mut unique = Vec::new();
+    let mut seen = HashSet::new();
+    for d in dirs {
+        let key = fs::canonicalize(&d).unwrap_or_else(|_| d.clone());
+        if seen.insert(key) {
+            unique.push(d);
+        }
+    }
+    unique
+}
+
+fn is_font_extension(path: &Path) -> bool {
+    let Some(ext) = path.extension().and_then(|e| e.to_str()) else {
+        return false;
+    };
+    matches!(
+        ext.to_ascii_lowercase().as_str(),
+        "ttf" | "otf" | "ttc" | "otc"
+    )
+}
+
+fn parse_font_file(path: &Path) -> Option<Vec<FigmaFontFace>> {
+    let data = fs::read(path).ok()?;
+    let count = ttf_parser::fonts_in_collection(&data).unwrap_or(1);
+    let mut out = Vec::with_capacity(count as usize);
+
+    for idx in 0..count {
+        let Ok(face) = Face::parse(&data, idx) else {
+            continue;
+        };
+        let Some(meta) = extract_face_meta(&face) else {
+            continue;
+        };
+        out.push(meta);
+    }
+    Some(out)
+}
+
+fn extract_face_meta(face: &Face<'_>) -> Option<FigmaFontFace> {
+    let family = get_name(face, name_id::TYPOGRAPHIC_FAMILY)
+        .or_else(|| get_name(face, name_id::FAMILY))?;
+    let style = get_name(face, name_id::TYPOGRAPHIC_SUBFAMILY)
+        .or_else(|| get_name(face, name_id::SUBFAMILY))
+        .unwrap_or_else(|| "Regular".to_string());
+    let postscript = get_name(face, name_id::POST_SCRIPT_NAME).unwrap_or_else(|| {
+        format!(
+            "{}-{}",
+            family.replace(' ', ""),
+            style.replace(' ', "")
+        )
+    });
+
+    let weight = face.weight().to_number();
+    let stretch = face.width().to_number();
+    let italic = face.is_italic() || face.is_oblique();
+
+    Some(FigmaFontFace {
+        id: family.clone(),
+        family,
+        italic,
+        postscript,
+        stretch,
+        style,
+        weight,
+    })
+}
+
+fn get_name(face: &Face<'_>, id: u16) -> Option<String> {
+    // Prefer English US (0x0409) Unicode/Windows names, then any Unicode name
+    let mut fallback: Option<String> = None;
+    for name in face.names() {
+        if name.name_id != id || !name.is_unicode() {
+            continue;
+        }
+        let Some(s) = name.to_string() else {
+            continue;
+        };
+        let trimmed = s.trim();
+        if trimmed.is_empty() {
+            continue;
+        }
+        if name.language_id == 0x0409 {
+            return Some(trimmed.to_string());
+        }
+        if fallback.is_none() {
+            fallback = Some(trimmed.to_string());
+        }
+    }
+    fallback
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn scans_system_fonts() {
+        let cat = FontCatalog::scan();
+        assert!(cat.total_faces > 0, "expected local fonts on Fedora");
+        assert!(!cat.files.is_empty());
+        assert_eq!(cat.files.len(), cat.allowed_paths.len());
+    }
+}

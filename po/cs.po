@@ -1,0 +1,127 @@
+# Czech translation for Figment.
+# Copyright (C) 2026 Radomil Martinec
+# This file is distributed under the same license as the Figment package (GPL-3.0-or-later).
+# Radomil Martinec <107274849+radomilcz@users.noreply.github.com>, 2026.
+#
+msgid ""
+msgstr ""
+"Project-Id-Version: figment 0.1.0\n"
+"Report-Msgid-Bugs-To: https://github.com/radomilcz/figment/issues\n"
+"PO-Revision-Date: 2026-12-14 23:05+0100\n"
+"Last-Translator: Radomil Martinec <107274849+radomilcz@users.noreply.github.com>\n"
+"Language-Team: Czech\n"
+"Language: cs\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=3; plural=(n==1) ? 0 : (n>=2 && n<=4) ? 1 : 2;\n"
+
+msgid "Back (Alt+←)"
+msgstr "Zpět (Alt+←)"
+
+msgid "Forward (Alt+→)"
+msgstr "Vpřed (Alt+→)"
+
+msgid "Reload (Ctrl+R)"
+msgstr "Obnovit (Ctrl+R)"
+
+msgid "Stop Loading"
+msgstr "Zastavit načítání"
+
+msgid "Home – Figma Files (Alt+Home)"
+msgstr "Domů – Soubory Figma (Alt+Home)"
+
+msgid "New Tab (Ctrl+T)"
+msgstr "Nová záložka (Ctrl+T)"
+
+msgid "Tab Overview (Ctrl+Shift+O)"
+msgstr "Přehled záložek (Ctrl+Shift+O)"
+
+msgid "New Tab"
+msgstr "Nová záložka"
+
+msgid "Tab Overview"
+msgstr "Přehled záložek"
+
+msgid "Fullscreen"
+msgstr "Celá obrazovka"
+
+msgid "Reload Local Fonts"
+msgstr "Znovu načíst lokální písma"
+
+msgid "Local Fonts Status…"
+msgstr "Stav lokálních písem…"
+
+msgid "Zoom In"
+msgstr "Zvětšit"
+
+msgid "Zoom Out"
+msgstr "Zmenšit"
+
+msgid "Reset Zoom"
+msgstr "Původní velikost"
+
+msgid "Web Inspector"
+msgstr "Vývojářské nástroje"
+
+msgid "About Figment"
+msgstr "O aplikaci Figment"
+
+msgid "Main Menu"
+msgstr "Hlavní nabídka"
+
+msgid "Port {port} is already in use — using existing font agent"
+msgstr "Port {port} už používá jiný proces – používá se stávající font agent"
+
+msgid "Sign In – Figment"
+msgstr "Přihlášení – Figment"
+
+msgid "file"
+msgstr "soubor"
+
+msgid "Saved: {filename}"
+msgstr "Uloženo: {filename}"
+
+msgid "Open Folder"
+msgstr "Otevřít složku"
+
+msgid "Scanning local fonts…"
+msgstr "Skenuji lokální písma…"
+
+msgid "Loaded {families} font families ({faces} faces)"
+msgstr "Načteno {families} rodin písem ({faces} řezů)"
+
+msgid "Active on http://127.0.0.1:{port}"
+msgstr "Aktivní na http://127.0.0.1:{port}"
+
+msgid "Port {port} is in use by another process"
+msgstr "Port {port} je obsazen jiným procesem"
+
+msgid ""
+"Font server: {server}\n"
+"Found: {families} families ({faces} faces in {files} files)\n"
+"\n"
+"Scanned directories:\n"
+"{dirs}\n"
+"\n"
+"After installing new fonts, choose “Reload Local Fonts” (Ctrl+Shift+F) and reload the Figma tab."
+msgstr ""
+"Server písem: {server}\n"
+"Nalezeno: {families} rodin ({faces} řezů v {files} souborech)\n"
+"\n"
+"Prohledávané složky:\n"
+"{dirs}\n"
+"\n"
+"Po přidání nových písem zvolte „Znovu načíst lokální písma“ (Ctrl+Shift+F) a obnovte záložku Figmy."
+
+msgid "Local Fonts for Figma"
+msgstr "Lokální písma pro Figmu"
+
+msgid "Reload"
+msgstr "Znovu načíst"
+
+msgid "Close"
+msgstr "Zavřít"
+
+msgid "Native GNOME (GTK4 + libadwaita + WebKitGTK) wrapper for Figma with tabs and built-in local font support."
+msgstr "Nativní GNOME (GTK4 + libadwaita + WebKitGTK) obal pro Figmu se záložkami a vestavěnou podporou lokálních písem."

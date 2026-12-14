@@ -1,0 +1,122 @@
+use serde::{Deserialize, Serialize};
+use std::fs;
+use std::path::PathBuf;
+
+pub const DEFAULT_FIGMA_URL: &str = "https://www.figma.com/files/recents-and-sharing";
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct SessionState {
+    pub tabs: Vec<String>,
+    pub active_index: usize,
+    pub width: i32,
+    pub height: i32,
+    pub maximized: bool,
+}
+
+impl Default for SessionState {
+    fn default() -> Self {
+        Self {
+            tabs: vec![DEFAULT_FIGMA_URL.to_string()],
+            active_index: 0,
+            width: 1440,
+            height: 900,
+            maximized: false,
+        }
+    }
+}
+
+pub fn app_data_dir() -> PathBuf {
+    let dir = dirs::data_local_dir()
+        .unwrap_or_else(|| PathBuf::from("."))
+        .join("figment");
+    let _ = fs::create_dir_all(&dir);
+    dir
+}
+
+pub fn app_cache_dir() -> PathBuf {
+    let dir = dirs::cache_dir()
+        .unwrap_or_else(|| PathBuf::from("/tmp"))
+        .join("figment");
+    let _ = fs::create_dir_all(&dir);
+    dir
+}
+
+fn session_file_path() -> PathBuf {
+    app_data_dir().join("session.json")
+}
+
+impl SessionState {
+    pub fn load() -> Self {
+        let path = session_file_path();
+        let Ok(content) = fs::read_to_string(&path) else {
+            return Self::default();
+        };
+        let mut state: Self = serde_json::from_str(&content).unwrap_or_default();
+        state.tabs.retain(|u| is_valid_restorable_url(u));
+        if state.tabs.is_empty() {
+            state.tabs.push(DEFAULT_FIGMA_URL.to_string());
+        }
+        if state.active_index >= state.tabs.len() {
+            state.active_index = 0;
+        }
+        if state.width < 600 {
+            state.width = 1280;
+        }
+        if state.height < 400 {
+            state.height = 800;
+        }
+        state
+    }
+
+    pub fn save(&self) {
+        let path = session_file_path();
+        if let Ok(json) = serde_json::to_string_pretty(self) {
+            let _ = fs::write(path, json);
+        }
+    }
+}
+
+fn is_valid_restorable_url(u: &str) -> bool {
+    u.starts_with("https://www.figma.com") || u.starts_with("https://figma.com")
+}
+
+/// Converts figma:// deep links (e.g. figma://file/XYZ, figma://design/XYZ)
+/// into standard https://www.figma.com/ URLs.
+pub fn normalize_figma_url(raw: &str) -> Option<String> {
+    let trimmed = raw.trim();
+    if trimmed.is_empty() {
+        return None;
+    }
+    if let Some(rest) = trimmed.strip_prefix("figma://") {
+        let rest = rest.trim_start_matches('/');
+        if rest.is_empty() {
+            return Some(DEFAULT_FIGMA_URL.to_string());
+        }
+        return Some(format!("https://www.figma.com/{rest}"));
+    }
+    if trimmed.starts_with("https://") || trimmed.starts_with("http://") {
+        return Some(trimmed.to_string());
+    }
+    None
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn converts_figma_scheme() {
+        assert_eq!(
+            normalize_figma_url("figma://design/abc123/My-App?node-id=1-2"),
+            Some("https://www.figma.com/design/abc123/My-App?node-id=1-2".to_string())
+        );
+        assert_eq!(
+            normalize_figma_url("figma://"),
+            Some(DEFAULT_FIGMA_URL.to_string())
+        );
+        assert_eq!(
+            normalize_figma_url("https://www.figma.com/file/xyz"),
+            Some("https://www.figma.com/file/xyz".to_string())
+        );
+    }
+}

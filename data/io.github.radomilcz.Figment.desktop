@@ -1,0 +1,16 @@
+[Desktop Entry]
+Type=Application
+Name=Figment
+GenericName=Figma Client
+GenericName[cs]=Figma klient
+Comment=Native GNOME wrapper for Figma with tabs and local font support
+Comment[cs]=Nativní GNOME obal pro Figmu se záložkami a lokálními písmy
+Exec=figment %U
+Icon=io.github.radomilcz.Figment
+Terminal=false
+Categories=Graphics;2DGraphics;VectorGraphics;Development;
+Keywords=Figma;Design;UI;UX;Prototyping;Vector;
+Keywords[cs]=Figma;Design;UI;UX;Prototypování;Vektorová grafika;
+MimeType=x-scheme-handler/figma;
+StartupNotify=true
+StartupWMClass=io.github.radomilcz.Figment

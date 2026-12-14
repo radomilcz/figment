@@ -1,0 +1,25 @@
+[package]
+name = "figment"
+version = "0.1.0"
+edition = "2024"
+description = "Native GNOME (GTK4 + libadwaita) wrapper for Figma with tabs and local font support"
+license = "GPL-3.0-or-later"
+repository = "https://github.com/radomilcz/figment"
+
+[dependencies]
+gtk4 = { version = "0.11", features = ["v4_16"] }
+libadwaita = { version = "0.9", features = ["v1_6"] }
+webkit6 = "0.6"
+gettext-rs = { version = "0.9", features = ["gettext-system"] }
+ttf-parser = "0.25"
+tiny_http = "0.12"
+serde = { version = "1.0", features = ["derive"] }
+serde_json = "1.0"
+url = "2.5"
+walkdir = "3.1"
+dirs = "7.0"
+
+[profile.release]
+lto = "thin"
+codegen-units = 1
+strip = true

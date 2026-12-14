@@ -1,0 +1,6 @@
+/target
+/po/.build
+**/*.rs.bk
+*.swp
+*.swo
+.DS_Store
