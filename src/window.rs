@@ -1700,6 +1700,12 @@ fn install_compact_css() {
         .figment-splash {
             background-color: var(--window-bg-color);
         }
+        .figment-splash-title {
+            font-size: 36px;
+            font-weight: 800;
+            letter-spacing: -0.025em;
+            margin-end: 8px;
+        }
         "#,
     );
     if let Some(display) = gdk::Display::default() {

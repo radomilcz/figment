@@ -32,19 +32,21 @@ impl SplashOverlay {
             .valign(gtk4::Align::Center)
             .hexpand(true)
             .vexpand(true)
-            .spacing(18)
+            .spacing(14)
             .build();
 
         let canvas = gtk4::DrawingArea::builder()
-            .content_width(176)
-            .content_height(176)
+            .content_width(164)
+            .content_height(164)
             .halign(gtk4::Align::Center)
             .valign(gtk4::Align::Center)
             .build();
 
+        // Bold oversized wordmark matching the Toucan's Bauhaus weight & optical center
         let title = gtk4::Label::builder()
             .label("Figment")
-            .css_classes(["title-1"])
+            .halign(gtk4::Align::Center)
+            .css_classes(["figment-splash-title"])
             .opacity(0.0)
             .build();
 
