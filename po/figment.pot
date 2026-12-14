@@ -84,8 +84,6 @@ msgstr ""
 msgid "Fullscreen"
 msgstr ""
 
-msgid "Local Fonts…"
-msgstr ""
 
 msgid "Reload Local Fonts"
 msgstr ""
@@ -208,4 +206,85 @@ msgid "Try a different search query."
 msgstr ""
 
 msgid "Native GNOME (GTK4 + libadwaita + WebKitGTK) wrapper for Figma with tabs and built-in local font support."
+msgstr ""
+
+msgid "Preferences"
+msgstr ""
+
+msgid "General"
+msgstr ""
+
+msgid "Appearance & Language"
+msgstr ""
+
+msgid "Language"
+msgstr ""
+
+msgid "Follow System"
+msgstr ""
+
+msgid "Restart Figment to apply the language change"
+msgstr ""
+
+msgid "Restart"
+msgstr ""
+
+msgid "Appearance"
+msgstr ""
+
+msgid "Light"
+msgstr ""
+
+msgid "Dark"
+msgstr ""
+
+msgid "Startup Animation"
+msgstr ""
+
+msgid "Show the animated logo while Figment starts"
+msgstr ""
+
+msgid "Behavior"
+msgstr ""
+
+msgid "Restore Open Tabs"
+msgstr ""
+
+msgid "Reopen your previous tabs when launching Figment"
+msgstr ""
+
+msgid "Desktop Notifications"
+msgstr ""
+
+msgid "Show Figma mentions and comments as GNOME notifications"
+msgstr ""
+
+msgid "Exports Folder"
+msgstr ""
+
+msgid "Default (Downloads)"
+msgstr ""
+
+msgid "Choose Folder…"
+msgstr ""
+
+msgid "Choose Exports Folder"
+msgstr ""
+
+msgid "Reset to Default"
+msgstr ""
+
+msgid "Storage"
+msgstr ""
+
+msgid "Cache"
+msgstr ""
+
+msgid "Clears temporary files without signing you out of Figma"
+msgstr ""
+
+msgid "Clear"
+msgstr ""
+
+msgid "Cache cleared"
 msgstr ""

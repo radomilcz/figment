@@ -6,7 +6,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: figment 0.2.0\n"
 "Report-Msgid-Bugs-To: https://github.com/radomilcz/figment/issues\n"
-"PO-Revision-Date: 2026-12-15 00:06+0100\n"
+"PO-Revision-Date: 2026-12-15 00:20+0100\n"
 "Last-Translator: Radomil Martinec <107274849+radomilcz@users.noreply.github.com>\n"
 "Language-Team: Ukrainian\n"
 "Language: uk\n"
@@ -87,8 +87,6 @@ msgstr "Посилання скопійовано до буфера обміну
 msgid "Fullscreen"
 msgstr "На весь екран"
 
-msgid "Local Fonts…"
-msgstr "Локальні шрифти…"
 
 msgid "Reload Local Fonts"
 msgstr "Перезавантажити шрифти"
@@ -212,3 +210,84 @@ msgstr "Спробуйте інший запит."
 
 msgid "Native GNOME (GTK4 + libadwaita + WebKitGTK) wrapper for Figma with tabs and built-in local font support."
 msgstr "Нативний GNOME-клієнт (GTK4 + libadwaita + WebKitGTK) для Figma із вкладками та вбудованою підтримкою локальних шрифтів."
+
+msgid "Preferences"
+msgstr "Налаштування"
+
+msgid "General"
+msgstr "Загальні"
+
+msgid "Appearance & Language"
+msgstr "Вигляд і мова"
+
+msgid "Language"
+msgstr "Мова"
+
+msgid "Follow System"
+msgstr "Як у системі"
+
+msgid "Restart Figment to apply the language change"
+msgstr "Перезапустіть Figment, щоб застосувати зміну мови"
+
+msgid "Restart"
+msgstr "Перезапустити"
+
+msgid "Appearance"
+msgstr "Вигляд"
+
+msgid "Light"
+msgstr "Світлий"
+
+msgid "Dark"
+msgstr "Темний"
+
+msgid "Startup Animation"
+msgstr "Анімація запуску"
+
+msgid "Show the animated logo while Figment starts"
+msgstr "Показувати анімований логотип під час запуску Figment"
+
+msgid "Behavior"
+msgstr "Поведінка"
+
+msgid "Restore Open Tabs"
+msgstr "Відновлювати відкриті вкладки"
+
+msgid "Reopen your previous tabs when launching Figment"
+msgstr "Повторно відкривати попередні вкладки під час запуску Figment"
+
+msgid "Desktop Notifications"
+msgstr "Сповіщення стільниці"
+
+msgid "Show Figma mentions and comments as GNOME notifications"
+msgstr "Показувати згадки й коментарі з Figma як системні сповіщення"
+
+msgid "Exports Folder"
+msgstr "Тека для експорту"
+
+msgid "Default (Downloads)"
+msgstr "Типова (Завантаження)"
+
+msgid "Choose Folder…"
+msgstr "Вибрати теку…"
+
+msgid "Choose Exports Folder"
+msgstr "Вибрати теку для експорту"
+
+msgid "Reset to Default"
+msgstr "Скинути до типової"
+
+msgid "Storage"
+msgstr "Сховище"
+
+msgid "Cache"
+msgstr "Кеш"
+
+msgid "Clears temporary files without signing you out of Figma"
+msgstr "Очищає тимчасові файли без виходу з облікового запису Figma"
+
+msgid "Clear"
+msgstr "Очистити"
+
+msgid "Cache cleared"
+msgstr "Кеш очищено"

@@ -52,9 +52,46 @@ fn config_file_path() -> PathBuf {
     app_data_dir().join("config.json")
 }
 
-#[derive(Debug, Clone, Default, Serialize, Deserialize)]
+fn default_true() -> bool {
+    true
+}
+
+fn default_color_scheme() -> String {
+    "system".to_string()
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct AppConfig {
+    #[serde(default)]
     pub custom_font_dirs: Vec<PathBuf>,
+    /// "" = follow system, or language code ("en", "cs", "sk", "de", "fr", "es", "it", "pl", "pt_BR", "uk")
+    #[serde(default)]
+    pub language: String,
+    /// "system" | "light" | "dark"
+    #[serde(default = "default_color_scheme")]
+    pub color_scheme: String,
+    #[serde(default = "default_true")]
+    pub show_splash: bool,
+    #[serde(default = "default_true")]
+    pub restore_tabs: bool,
+    #[serde(default = "default_true")]
+    pub notifications: bool,
+    #[serde(default)]
+    pub download_dir: Option<PathBuf>,
+}
+
+impl Default for AppConfig {
+    fn default() -> Self {
+        Self {
+            custom_font_dirs: Vec::new(),
+            language: String::new(),
+            color_scheme: default_color_scheme(),
+            show_splash: true,
+            restore_tabs: true,
+            notifications: true,
+            download_dir: None,
+        }
+    }
 }
 
 impl AppConfig {

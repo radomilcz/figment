@@ -19,10 +19,10 @@ use std::sync::{Arc, RwLock};
 pub const APP_ID: &str = "io.github.radomilcz.Figment";
 
 fn main() -> glib::ExitCode {
-    i18n::init();
+    let app_config = AppConfig::load();
+    i18n::init(&app_config.language);
 
     // Scan local fonts (including user-added custom directories) upfront
-    let app_config = AppConfig::load();
     let catalog: SharedFontCatalog =
         Arc::new(RwLock::new(FontCatalog::scan(&app_config.custom_font_dirs)));
     {
@@ -51,7 +51,7 @@ fn main() -> glib::ExitCode {
     app.set_accels_for_action("win.copy-url", &["<Primary>l"]);
     app.set_accels_for_action("win.toggle-fullscreen", &["F11"]);
     app.set_accels_for_action("win.reload-fonts", &["<Primary><Shift>f"]);
-    app.set_accels_for_action("win.show-fonts-info", &["<Primary>comma"]);
+    app.set_accels_for_action("win.show-preferences", &["<Primary>comma"]);
     app.set_accels_for_action("win.show-shortcuts", &["<Primary>question"]);
     app.set_accels_for_action("win.toggle-inspector", &["<Primary><Shift>i"]);
     app.set_accels_for_action("win.go-home", &["<Alt>Home"]);

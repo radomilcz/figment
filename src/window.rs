@@ -1,6 +1,6 @@
 use crate::font_server::{FontServerStatus, PRIMARY_PORT};
 use crate::fonts::{FontCatalog, SharedFontCatalog};
-use crate::i18n::{tr, tr_f};
+use crate::i18n::{AVAILABLE_LANGUAGES, original_language_env, tr, tr_f};
 use crate::session::{AppConfig, DEFAULT_FIGMA_URL, SessionState, app_cache_dir, app_data_dir};
 use crate::splash::SplashOverlay;
 use crate::watcher::FontWatcher;
@@ -16,6 +16,7 @@ use webkit6::prelude::*;
 use webkit6::{
     CookieAcceptPolicy, CookiePersistentStorage, HardwareAccelerationPolicy, NavigationAction,
     NetworkSession, NotificationPermissionRequest, PermissionRequest, Settings, WebView,
+    WebsiteDataTypes,
 };
 
 /// Mimics Windows WebKit so Figma:
@@ -46,7 +47,7 @@ pub struct FigmentWindow {
     font_scan_label: gtk4::Label,
     is_scanning_fonts: Rc<Cell<bool>>,
     context_tab_page: Rc<RefCell<Option<adw::TabPage>>>,
-    splash: Rc<SplashOverlay>,
+    splash: Option<Rc<SplashOverlay>>,
     last_download_dir: Rc<RefCell<Option<PathBuf>>>,
 }
 
@@ -58,6 +59,8 @@ impl FigmentWindow {
         initial_urls: Vec<String>,
     ) -> Self {
         let session = SessionState::load();
+        let loaded_config = AppConfig::load();
+        apply_color_scheme(&loaded_config.color_scheme);
 
         // Persistent WebKit NetworkSession (cookies, localStorage, IndexedDB, cache)
         let data_dir = app_data_dir().join("webkit-data");
@@ -154,7 +157,7 @@ impl FigmentWindow {
             .action_name("win.tab-overview")
             .build();
 
-        // Primary menu
+        // Primary menu (GNOME HIG layout)
         let menu = gio::Menu::new();
         let sec_tabs = gio::Menu::new();
         sec_tabs.append(Some(&tr("New Tab")), Some("win.new-tab"));
@@ -162,18 +165,15 @@ impl FigmentWindow {
         sec_tabs.append(Some(&tr("Fullscreen")), Some("win.toggle-fullscreen"));
         menu.append_section(None, &sec_tabs);
 
-        let sec_fonts = gio::Menu::new();
-        sec_fonts.append(Some(&tr("Local Fonts…")), Some("win.show-fonts-info"));
-        sec_fonts.append(Some(&tr("Reload Local Fonts")), Some("win.reload-fonts"));
-        menu.append_section(None, &sec_fonts);
-
         let sec_tools = gio::Menu::new();
         sec_tools.append(Some(&tr("Zoom In")), Some("win.zoom-in"));
         sec_tools.append(Some(&tr("Zoom Out")), Some("win.zoom-out"));
         sec_tools.append(Some(&tr("Reset Zoom")), Some("win.zoom-reset"));
+        sec_tools.append(Some(&tr("Reload Local Fonts")), Some("win.reload-fonts"));
         menu.append_section(None, &sec_tools);
 
         let sec_about = gio::Menu::new();
+        sec_about.append(Some(&tr("Preferences")), Some("win.show-preferences"));
         sec_about.append(Some(&tr("Keyboard Shortcuts")), Some("win.show-shortcuts"));
         sec_about.append(Some(&tr("About Figment")), Some("win.about"));
         menu.append_section(None, &sec_about);
@@ -231,10 +231,15 @@ impl FigmentWindow {
             .build();
 
         // Animated Bauhaus Toucan splash screen overlaying the content area while Figma initializes
-        let splash = Rc::new(SplashOverlay::new());
         let content_overlay = gtk4::Overlay::new();
         content_overlay.set_child(Some(&tab_view));
-        content_overlay.add_overlay(&splash.widget);
+        let splash = if loaded_config.show_splash {
+            let sp = Rc::new(SplashOverlay::new());
+            content_overlay.add_overlay(&sp.widget);
+            Some(sp)
+        } else {
+            None
+        };
 
         let toolbar_view = adw::ToolbarView::new();
         toolbar_view.add_top_bar(&header);
@@ -296,7 +301,6 @@ impl FigmentWindow {
             window.maximize();
         }
 
-        let loaded_config = AppConfig::load();
         let (watcher, watcher_rx) = FontWatcher::start(&loaded_config.custom_font_dirs);
 
         let this = Self {
@@ -328,17 +332,21 @@ impl FigmentWindow {
         this.setup_downloads();
         this.setup_font_watcher(watcher_rx);
 
-        // Restore saved tabs (including pinned state), then append any CLI/figma:// URLs
-        let mut pages = Vec::new();
-        for (idx, url) in session.tabs.iter().enumerate() {
-            let page = this.open_tab(url, false);
-            if *session.pinned_tabs.get(idx).unwrap_or(&false) {
-                this.tab_view.set_page_pinned(&page, true);
+        // Restore saved tabs (if enabled), then append any CLI/figma:// URLs
+        if this.app_config.borrow().restore_tabs {
+            let mut pages = Vec::new();
+            for (idx, url) in session.tabs.iter().enumerate() {
+                let page = this.open_tab(url, false);
+                if *session.pinned_tabs.get(idx).unwrap_or(&false) {
+                    this.tab_view.set_page_pinned(&page, true);
+                }
+                pages.push(page);
             }
-            pages.push(page);
-        }
-        if let Some(page) = pages.get(session.active_index) {
-            this.tab_view.set_selected_page(page);
+            if let Some(page) = pages.get(session.active_index) {
+                this.tab_view.set_selected_page(page);
+            }
+        } else if initial_urls.is_empty() {
+            this.open_tab(DEFAULT_FIGMA_URL, true);
         }
         for url in initial_urls {
             this.open_tab(&url, true);
@@ -398,14 +406,20 @@ impl FigmentWindow {
                 page.set_loading(loading);
             }
             if !loading {
-                this_load.splash.mark_page_ready();
+                if let Some(sp) = &this_load.splash {
+                    sp.mark_page_ready();
+                }
             }
             this_load.update_nav_sensitivity();
         });
 
         // Forward Figma web notifications (mentions, comments) as native GNOME desktop notifications
         let app_notif = self.app.clone();
+        let cfg_notif = self.app_config.clone();
         web_view.connect_show_notification(move |_, notif| {
+            if !cfg_notif.borrow().notifications {
+                return true;
+            }
             let title = notif.title().map(|s| s.to_string()).unwrap_or_else(|| "Figment".into());
             let body = notif.body().map(|s| s.to_string());
             let g_notif = gio::Notification::new(&title);
@@ -502,7 +516,14 @@ impl FigmentWindow {
         self.network_session.connect_download_started(move |_, download| {
             let this_dec = this.clone();
             download.connect_decide_destination(move |dl, suggested_name| {
-                let dl_dir = dirs::download_dir().unwrap_or_else(app_data_dir);
+                let dl_dir = this_dec
+                    .app_config
+                    .borrow()
+                    .download_dir
+                    .clone()
+                    .filter(|d| d.exists() || std::fs::create_dir_all(d).is_ok())
+                    .or_else(dirs::download_dir)
+                    .unwrap_or_else(app_data_dir);
                 let _ = std::fs::create_dir_all(&dl_dir);
                 let safe_name = sanitize_filename(suggested_name);
                 let dest = unique_destination(&dl_dir, &safe_name);
@@ -591,6 +612,7 @@ impl FigmentWindow {
                     .last_download_dir
                     .borrow()
                     .clone()
+                    .or_else(|| this.app_config.borrow().download_dir.clone())
                     .or_else(dirs::download_dir)
                     .unwrap_or_else(app_data_dir);
                 let file = gio::File::for_path(dir);
@@ -780,12 +802,12 @@ impl FigmentWindow {
             win.add_action(&act);
         }
 
-        // Local fonts status & custom folders preferences dialog
+        // Unified Preferences dialog (General + Local Fonts)
         {
             let this = self.clone();
-            let act = gio::SimpleAction::new("show-fonts-info", None);
+            let act = gio::SimpleAction::new("show-preferences", None);
             act.connect_activate(move |_, _| {
-                this.show_fonts_dialog();
+                this.show_preferences_dialog();
             });
             win.add_action(&act);
         }
@@ -1027,14 +1049,329 @@ impl FigmentWindow {
         }
     }
 
-    fn show_fonts_dialog(&self) {
+    fn show_preferences_dialog(&self) {
         let dialog = adw::PreferencesDialog::builder()
-            .title(&tr("Local Fonts"))
-            .content_width(580)
-            .content_height(560)
+            .title(&tr("Preferences"))
+            .content_width(600)
+            .content_height(600)
             .build();
 
-        let page = adw::PreferencesPage::new();
+        // =========================================================================
+        // Page 1: General (Appearance & Language, Behavior, Storage)
+        // =========================================================================
+        let general_page = adw::PreferencesPage::builder()
+            .name("general")
+            .title(&tr("General"))
+            .icon_name("preferences-system-symbolic")
+            .build();
+
+        // --- Group 1: Appearance & Language ---
+        let appearance_group = adw::PreferencesGroup::builder()
+            .title(&tr("Appearance & Language"))
+            .build();
+
+        // Language selector (Follow System + native language names)
+        let lang_items: Vec<String> = std::iter::once(tr("Follow System"))
+            .chain(AVAILABLE_LANGUAGES.iter().map(|(_, native)| (*native).to_string()))
+            .collect();
+        let lang_refs: Vec<&str> = lang_items.iter().map(|s| s.as_str()).collect();
+        let lang_model = gtk4::StringList::new(&lang_refs);
+        let initial_lang_idx = {
+            let cur = self.app_config.borrow().language.clone();
+            if cur.is_empty() {
+                0
+            } else {
+                AVAILABLE_LANGUAGES
+                    .iter()
+                    .position(|(code, _)| *code == cur)
+                    .map(|i| (i + 1) as u32)
+                    .unwrap_or(0)
+            }
+        };
+        let lang_row = adw::ComboRow::builder()
+            .title(&tr("Language"))
+            .model(&lang_model)
+            .selected(initial_lang_idx)
+            .build();
+        {
+            let this = self.clone();
+            let dlg = dialog.clone();
+            lang_row.connect_selected_notify(move |row| {
+                let idx = row.selected() as usize;
+                let new_code = if idx == 0 {
+                    String::new()
+                } else {
+                    AVAILABLE_LANGUAGES
+                        .get(idx - 1)
+                        .map(|(code, _)| (*code).to_string())
+                        .unwrap_or_default()
+                };
+                let changed = {
+                    let mut cfg = this.app_config.borrow_mut();
+                    if cfg.language != new_code {
+                        cfg.language = new_code;
+                        cfg.save();
+                        true
+                    } else {
+                        false
+                    }
+                };
+                if changed {
+                    let toast = adw::Toast::builder()
+                        .title(tr("Restart Figment to apply the language change"))
+                        .button_label(&tr("Restart"))
+                        .timeout(0)
+                        .build();
+                    let this_restart = this.clone();
+                    toast.connect_button_clicked(move |_| {
+                        this_restart.restart_app();
+                    });
+                    dlg.add_toast(toast);
+                }
+            });
+        }
+        appearance_group.add(&lang_row);
+
+        // Appearance (Color scheme: Follow System / Light / Dark)
+        let scheme_labels = [tr("Follow System"), tr("Light"), tr("Dark")];
+        let scheme_refs: Vec<&str> = scheme_labels.iter().map(|s| s.as_str()).collect();
+        let scheme_model = gtk4::StringList::new(&scheme_refs);
+        let initial_scheme_idx = match self.app_config.borrow().color_scheme.as_str() {
+            "light" => 1,
+            "dark" => 2,
+            _ => 0,
+        };
+        let scheme_row = adw::ComboRow::builder()
+            .title(&tr("Appearance"))
+            .model(&scheme_model)
+            .selected(initial_scheme_idx)
+            .build();
+        {
+            let cfg_ref = self.app_config.clone();
+            scheme_row.connect_selected_notify(move |row| {
+                let code = match row.selected() {
+                    1 => "light",
+                    2 => "dark",
+                    _ => "system",
+                };
+                {
+                    let mut cfg = cfg_ref.borrow_mut();
+                    if cfg.color_scheme != code {
+                        cfg.color_scheme = code.to_string();
+                        cfg.save();
+                    }
+                }
+                apply_color_scheme(code);
+            });
+        }
+        appearance_group.add(&scheme_row);
+
+        // Startup animation switch
+        let splash_row = adw::SwitchRow::builder()
+            .title(&tr("Startup Animation"))
+            .subtitle(&tr("Show the animated logo while Figment starts"))
+            .active(self.app_config.borrow().show_splash)
+            .build();
+        {
+            let cfg_ref = self.app_config.clone();
+            splash_row.connect_active_notify(move |row| {
+                let mut cfg = cfg_ref.borrow_mut();
+                cfg.show_splash = row.is_active();
+                cfg.save();
+            });
+        }
+        appearance_group.add(&splash_row);
+
+        general_page.add(&appearance_group);
+
+        // --- Group 2: Behavior ---
+        let behavior_group = adw::PreferencesGroup::builder()
+            .title(&tr("Behavior"))
+            .build();
+
+        let restore_tabs_row = adw::SwitchRow::builder()
+            .title(&tr("Restore Open Tabs"))
+            .subtitle(&tr("Reopen your previous tabs when launching Figment"))
+            .active(self.app_config.borrow().restore_tabs)
+            .build();
+        {
+            let cfg_ref = self.app_config.clone();
+            restore_tabs_row.connect_active_notify(move |row| {
+                let mut cfg = cfg_ref.borrow_mut();
+                cfg.restore_tabs = row.is_active();
+                cfg.save();
+            });
+        }
+        behavior_group.add(&restore_tabs_row);
+
+        let notifications_row = adw::SwitchRow::builder()
+            .title(&tr("Desktop Notifications"))
+            .subtitle(&tr("Show Figma mentions and comments as GNOME notifications"))
+            .active(self.app_config.borrow().notifications)
+            .build();
+        {
+            let cfg_ref = self.app_config.clone();
+            notifications_row.connect_active_notify(move |row| {
+                let mut cfg = cfg_ref.borrow_mut();
+                cfg.notifications = row.is_active();
+                cfg.save();
+            });
+        }
+        behavior_group.add(&notifications_row);
+
+        // Exports folder picker + reset button
+        let exports_row = adw::ActionRow::builder()
+            .title(&tr("Exports Folder"))
+            .subtitle_lines(1)
+            .build();
+        let reset_exports_btn = gtk4::Button::builder()
+            .icon_name("edit-undo-symbolic")
+            .tooltip_text(&tr("Reset to Default"))
+            .valign(gtk4::Align::Center)
+            .css_classes(["flat"])
+            .build();
+        let choose_exports_btn = gtk4::Button::builder()
+            .icon_name("folder-open-symbolic")
+            .tooltip_text(&tr("Choose Folder…"))
+            .valign(gtk4::Align::Center)
+            .css_classes(["flat"])
+            .build();
+        exports_row.add_suffix(&reset_exports_btn);
+        exports_row.add_suffix(&choose_exports_btn);
+
+        let refresh_exports_row: Rc<dyn Fn()> = {
+            let cfg_ref = self.app_config.clone();
+            let row = exports_row.clone();
+            let reset_btn = reset_exports_btn.clone();
+            Rc::new(move || {
+                if let Some(dir) = cfg_ref.borrow().download_dir.as_ref() {
+                    row.set_subtitle(&dir.display().to_string());
+                    reset_btn.set_visible(true);
+                } else {
+                    row.set_subtitle(&tr("Default (Downloads)"));
+                    reset_btn.set_visible(false);
+                }
+            })
+        };
+        refresh_exports_row();
+
+        {
+            let this = self.clone();
+            let refresh = refresh_exports_row.clone();
+            choose_exports_btn.connect_clicked(move |_| {
+                let chooser = gtk4::FileDialog::builder()
+                    .title(&tr("Choose Exports Folder"))
+                    .modal(true)
+                    .build();
+                if let Some(current) = this
+                    .app_config
+                    .borrow()
+                    .download_dir
+                    .clone()
+                    .or_else(dirs::download_dir)
+                {
+                    let f = gio::File::for_path(current);
+                    chooser.set_initial_folder(Some(&f));
+                }
+                let cfg_cb = this.app_config.clone();
+                let refresh_cb = refresh.clone();
+                chooser.select_folder(Some(&this.window), gio::Cancellable::NONE, move |res| {
+                    if let Ok(file) = res {
+                        if let Some(path) = file.path() {
+                            {
+                                let mut cfg = cfg_cb.borrow_mut();
+                                cfg.download_dir = Some(path);
+                                cfg.save();
+                            }
+                            refresh_cb();
+                        }
+                    }
+                });
+            });
+        }
+        {
+            let cfg_ref = self.app_config.clone();
+            let refresh = refresh_exports_row.clone();
+            reset_exports_btn.connect_clicked(move |_| {
+                {
+                    let mut cfg = cfg_ref.borrow_mut();
+                    cfg.download_dir = None;
+                    cfg.save();
+                }
+                refresh();
+            });
+        }
+        behavior_group.add(&exports_row);
+
+        general_page.add(&behavior_group);
+
+        // --- Group 3: Storage ---
+        let storage_group = adw::PreferencesGroup::builder()
+            .title(&tr("Storage"))
+            .build();
+
+        let cache_row = adw::ActionRow::builder()
+            .title(&tr("Cache"))
+            .subtitle(&tr("Clears temporary files without signing you out of Figma"))
+            .build();
+        let clear_cache_btn = gtk4::Button::builder()
+            .label(&tr("Clear"))
+            .valign(gtk4::Align::Center)
+            .build();
+        {
+            let net_session = self.network_session.clone();
+            let dlg = dialog.clone();
+            clear_cache_btn.connect_clicked(move |btn| {
+                let Some(wdm) = net_session.website_data_manager() else {
+                    return;
+                };
+                btn.set_sensitive(false);
+                let (tx, rx) = std::sync::mpsc::channel::<Result<(), String>>();
+                wdm.clear(
+                    WebsiteDataTypes::DISK_CACHE | WebsiteDataTypes::MEMORY_CACHE,
+                    glib::TimeSpan::from_seconds(0),
+                    gio::Cancellable::NONE,
+                    move |res| {
+                        let _ = tx.send(res.map_err(|e| e.to_string()));
+                    },
+                );
+                let btn_poll = btn.clone();
+                let dlg_poll = dlg.clone();
+                glib::timeout_add_local(std::time::Duration::from_millis(25), move || {
+                    match rx.try_recv() {
+                        Ok(_) => {
+                            btn_poll.set_sensitive(true);
+                            dlg_poll.add_toast(
+                                adw::Toast::builder()
+                                    .title(tr("Cache cleared"))
+                                    .timeout(3)
+                                    .build(),
+                            );
+                            glib::ControlFlow::Break
+                        }
+                        Err(std::sync::mpsc::TryRecvError::Disconnected) => {
+                            btn_poll.set_sensitive(true);
+                            glib::ControlFlow::Break
+                        }
+                        Err(std::sync::mpsc::TryRecvError::Empty) => glib::ControlFlow::Continue,
+                    }
+                });
+            });
+        }
+        cache_row.add_suffix(&clear_cache_btn);
+        storage_group.add(&cache_row);
+
+        general_page.add(&storage_group);
+        dialog.add(&general_page);
+
+        // =========================================================================
+        // Page 2: Local Fonts
+        // =========================================================================
+        let page = adw::PreferencesPage::builder()
+            .name("fonts")
+            .title(&tr("Local Fonts"))
+            .icon_name("font-x-generic-symbolic")
+            .build();
 
         // === Group 1: Overview & Searchable Font Browser ===
         let overview_group = adw::PreferencesGroup::new();
@@ -1439,6 +1776,27 @@ impl FigmentWindow {
         dialog.present(Some(&self.window));
     }
 
+    fn restart_app(&self) {
+        self.save_session(&self.window);
+        if let Ok(exe) = std::env::current_exe() {
+            let mut cmd = std::process::Command::new("sh");
+            cmd.arg("-c")
+                .arg("sleep 0.45 && exec \"$1\"")
+                .arg("figment-restart")
+                .arg(exe)
+                .stdin(std::process::Stdio::null())
+                .stdout(std::process::Stdio::null())
+                .stderr(std::process::Stdio::null());
+            if let Some(orig) = original_language_env() {
+                cmd.env("LANGUAGE", orig);
+            } else {
+                cmd.env_remove("LANGUAGE");
+            }
+            let _ = cmd.spawn();
+        }
+        self.app.quit();
+    }
+
     fn setup_font_watcher(&self, rx: std::sync::mpsc::Receiver<()>) {
         let this = self.clone();
         glib::timeout_add_local(std::time::Duration::from_millis(500), move || {
@@ -1513,8 +1871,8 @@ impl FigmentWindow {
         sec_view.add(adw::ShortcutsItem::from_action(&tr("Reset Zoom"), "win.zoom-reset"));
         sec_view.add(adw::ShortcutsItem::from_action(&tr("Fullscreen"), "win.toggle-fullscreen"));
         sec_view.add(adw::ShortcutsItem::from_action(
-            &tr("Local Fonts"),
-            "win.show-fonts-info",
+            &tr("Preferences"),
+            "win.show-preferences",
         ));
         sec_view.add(adw::ShortcutsItem::from_action(
             &tr("Reload Local Fonts"),
@@ -1584,6 +1942,16 @@ impl FigmentWindow {
         };
         state.save();
     }
+}
+
+fn apply_color_scheme(scheme: &str) {
+    let manager = adw::StyleManager::default();
+    let adw_scheme = match scheme {
+        "light" => adw::ColorScheme::ForceLight,
+        "dark" => adw::ColorScheme::ForceDark,
+        _ => adw::ColorScheme::Default,
+    };
+    manager.set_color_scheme(adw_scheme);
 }
 
 fn build_font_browser_subpage(catalog: &SharedFontCatalog) -> adw::NavigationPage {

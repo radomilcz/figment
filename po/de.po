@@ -6,7 +6,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: figment 0.2.0\n"
 "Report-Msgid-Bugs-To: https://github.com/radomilcz/figment/issues\n"
-"PO-Revision-Date: 2026-12-15 00:06+0100\n"
+"PO-Revision-Date: 2026-12-15 00:20+0100\n"
 "Last-Translator: Radomil Martinec <107274849+radomilcz@users.noreply.github.com>\n"
 "Language-Team: German\n"
 "Language: de\n"
@@ -87,8 +87,6 @@ msgstr "Link in die Zwischenablage kopiert"
 msgid "Fullscreen"
 msgstr "Vollbild"
 
-msgid "Local Fonts…"
-msgstr "Lokale Schriften…"
 
 msgid "Reload Local Fonts"
 msgstr "Lokale Schriften neu laden"
@@ -212,3 +210,84 @@ msgstr "Versuchen Sie einen anderen Suchbegriff."
 
 msgid "Native GNOME (GTK4 + libadwaita + WebKitGTK) wrapper for Figma with tabs and built-in local font support."
 msgstr "Nativer GNOME-Client (GTK4 + libadwaita + WebKitGTK) für Figma mit Tabs und integrierter Unterstützung für lokale Schriften."
+
+msgid "Preferences"
+msgstr "Einstellungen"
+
+msgid "General"
+msgstr "Allgemein"
+
+msgid "Appearance & Language"
+msgstr "Erscheinungsbild und Sprache"
+
+msgid "Language"
+msgstr "Sprache"
+
+msgid "Follow System"
+msgstr "Systemstandard"
+
+msgid "Restart Figment to apply the language change"
+msgstr "Starten Sie Figment neu, um die Sprachänderung anzuwenden"
+
+msgid "Restart"
+msgstr "Neu starten"
+
+msgid "Appearance"
+msgstr "Erscheinungsbild"
+
+msgid "Light"
+msgstr "Hell"
+
+msgid "Dark"
+msgstr "Dunkel"
+
+msgid "Startup Animation"
+msgstr "Startanimation"
+
+msgid "Show the animated logo while Figment starts"
+msgstr "Animiertes Logo beim Starten von Figment anzeigen"
+
+msgid "Behavior"
+msgstr "Verhalten"
+
+msgid "Restore Open Tabs"
+msgstr "Geöffnete Reiter wiederherstellen"
+
+msgid "Reopen your previous tabs when launching Figment"
+msgstr "Vorherige Reiter beim Starten von Figment erneut öffnen"
+
+msgid "Desktop Notifications"
+msgstr "Desktop-Benachrichtigungen"
+
+msgid "Show Figma mentions and comments as GNOME notifications"
+msgstr "Erwähnungen und Kommentare aus Figma als Systembenachrichtigungen anzeigen"
+
+msgid "Exports Folder"
+msgstr "Exportordner"
+
+msgid "Default (Downloads)"
+msgstr "Standard (Downloads)"
+
+msgid "Choose Folder…"
+msgstr "Ordner auswählen…"
+
+msgid "Choose Exports Folder"
+msgstr "Exportordner auswählen"
+
+msgid "Reset to Default"
+msgstr "Auf Standard zurücksetzen"
+
+msgid "Storage"
+msgstr "Speicher"
+
+msgid "Cache"
+msgstr "Zwischenspeicher"
+
+msgid "Clears temporary files without signing you out of Figma"
+msgstr "Löscht temporäre Dateien, ohne Sie bei Figma abzumelden"
+
+msgid "Clear"
+msgstr "Leeren"
+
+msgid "Cache cleared"
+msgstr "Zwischenspeicher geleert"

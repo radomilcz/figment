@@ -6,7 +6,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: figment 0.2.0\n"
 "Report-Msgid-Bugs-To: https://github.com/radomilcz/figment/issues\n"
-"PO-Revision-Date: 2026-12-15 00:06+0100\n"
+"PO-Revision-Date: 2026-12-15 00:20+0100\n"
 "Last-Translator: Radomil Martinec <107274849+radomilcz@users.noreply.github.com>\n"
 "Language-Team: Slovak\n"
 "Language: sk\n"
@@ -87,8 +87,6 @@ msgstr "Odkaz bol skopírovaný do schránky"
 msgid "Fullscreen"
 msgstr "Celá obrazovka"
 
-msgid "Local Fonts…"
-msgstr "Lokálne písma…"
 
 msgid "Reload Local Fonts"
 msgstr "Znovu načítať písma"
@@ -212,3 +210,84 @@ msgstr "Skúste iný výraz."
 
 msgid "Native GNOME (GTK4 + libadwaita + WebKitGTK) wrapper for Figma with tabs and built-in local font support."
 msgstr "Natívny GNOME (GTK4 + libadwaita + WebKitGTK) klient pre Figmu s kartami a vstavanou podporou lokálnych písiem."
+
+msgid "Preferences"
+msgstr "Predvoľby"
+
+msgid "General"
+msgstr "Všeobecné"
+
+msgid "Appearance & Language"
+msgstr "Vzhľad a jazyk"
+
+msgid "Language"
+msgstr "Jazyk"
+
+msgid "Follow System"
+msgstr "Podľa systému"
+
+msgid "Restart Figment to apply the language change"
+msgstr "Zmena jazyka sa prejaví po reštarte aplikácie"
+
+msgid "Restart"
+msgstr "Reštartovať"
+
+msgid "Appearance"
+msgstr "Vzhľad"
+
+msgid "Light"
+msgstr "Svetlý"
+
+msgid "Dark"
+msgstr "Tmavý"
+
+msgid "Startup Animation"
+msgstr "Úvodná animácia"
+
+msgid "Show the animated logo while Figment starts"
+msgstr "Zobraziť animované logo pri spustení aplikácie"
+
+msgid "Behavior"
+msgstr "Správanie"
+
+msgid "Restore Open Tabs"
+msgstr "Obnoviť otvorené karty"
+
+msgid "Reopen your previous tabs when launching Figment"
+msgstr "Pri spustení znova otvoriť predchádzajúce karty"
+
+msgid "Desktop Notifications"
+msgstr "Oznámenia na ploche"
+
+msgid "Show Figma mentions and comments as GNOME notifications"
+msgstr "Zobrazovať zmienky a komentáre z Figmy ako systémové oznámenia"
+
+msgid "Exports Folder"
+msgstr "Priečinok pre exporty"
+
+msgid "Default (Downloads)"
+msgstr "Predvolený (Prevzaté)"
+
+msgid "Choose Folder…"
+msgstr "Vybrať priečinok…"
+
+msgid "Choose Exports Folder"
+msgstr "Vybrať priečinok pre exporty"
+
+msgid "Reset to Default"
+msgstr "Obnoviť predvolené"
+
+msgid "Storage"
+msgstr "Úložisko"
+
+msgid "Cache"
+msgstr "Vyrovnávacia pamäť"
+
+msgid "Clears temporary files without signing you out of Figma"
+msgstr "Vymaže dočasné súbory bez odhlásenia z Figmy"
+
+msgid "Clear"
+msgstr "Vymazať"
+
+msgid "Cache cleared"
+msgstr "Vyrovnávacia pamäť bola vymazaná"

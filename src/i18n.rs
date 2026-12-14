@@ -1,12 +1,41 @@
 use gettextrs::LocaleCategory;
+use std::ffi::OsString;
 use std::path::{Path, PathBuf};
+use std::sync::OnceLock;
 
 const DOMAIN: &str = "figment";
 
-pub fn init() {
-    // SAFETY: called once at the start of main() before any threads are spawned.
+static ORIGINAL_LANGUAGE_ENV: OnceLock<Option<OsString>> = OnceLock::new();
+
+/// Languages shipped with Figment, shown in their own native names (GNOME HIG).
+pub const AVAILABLE_LANGUAGES: &[(&str, &str)] = &[
+    ("en", "English"),
+    ("cs", "Čeština"),
+    ("sk", "Slovenčina"),
+    ("de", "Deutsch"),
+    ("fr", "Français"),
+    ("es", "Español"),
+    ("it", "Italiano"),
+    ("pl", "Polski"),
+    ("pt_BR", "Português (Brasil)"),
+    ("uk", "Українська"),
+];
+
+pub fn init(preferred_lang: &str) {
+    let _ = ORIGINAL_LANGUAGE_ENV.set(std::env::var_os("LANGUAGE"));
+    // SAFETY: called once at the very start of main() before any threads are spawned.
     unsafe {
-        gettextrs::setlocale(LocaleCategory::LcAll, "");
+        if !preferred_lang.is_empty() {
+            let lang_val = if preferred_lang == "en" {
+                "C"
+            } else {
+                preferred_lang
+            };
+            std::env::set_var("LANGUAGE", lang_val);
+        }
+        if gettextrs::setlocale(LocaleCategory::LcAll, "").is_none() {
+            gettextrs::setlocale(LocaleCategory::LcAll, "C.UTF-8");
+        }
     }
     let Some(dir) = locale_dir() else {
         return;
@@ -14,6 +43,11 @@ pub fn init() {
     let _ = gettextrs::bindtextdomain(DOMAIN, &dir);
     let _ = gettextrs::bind_textdomain_codeset(DOMAIN, "UTF-8");
     let _ = gettextrs::textdomain(DOMAIN);
+}
+
+/// Returns the original `LANGUAGE` environment variable captured before Figment applied any override.
+pub fn original_language_env() -> Option<&'static OsString> {
+    ORIGINAL_LANGUAGE_ENV.get().and_then(|v| v.as_ref())
 }
 
 fn locale_dir() -> Option<PathBuf> {

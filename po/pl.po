@@ -6,7 +6,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: figment 0.2.0\n"
 "Report-Msgid-Bugs-To: https://github.com/radomilcz/figment/issues\n"
-"PO-Revision-Date: 2026-12-15 00:06+0100\n"
+"PO-Revision-Date: 2026-12-15 00:20+0100\n"
 "Last-Translator: Radomil Martinec <107274849+radomilcz@users.noreply.github.com>\n"
 "Language-Team: Polish\n"
 "Language: pl\n"
@@ -87,8 +87,6 @@ msgstr "Link skopiowany do schowka"
 msgid "Fullscreen"
 msgstr "Pełny ekran"
 
-msgid "Local Fonts…"
-msgstr "Lokalne czcionki…"
 
 msgid "Reload Local Fonts"
 msgstr "Wczytaj ponownie czcionki"
@@ -212,3 +210,84 @@ msgstr "Spróbuj innego zapytania."
 
 msgid "Native GNOME (GTK4 + libadwaita + WebKitGTK) wrapper for Figma with tabs and built-in local font support."
 msgstr "Natywny klient GNOME (GTK4 + libadwaita + WebKitGTK) dla Figma z kartami i wbudowaną obsługą lokalnych czcionek."
+
+msgid "Preferences"
+msgstr "Preferencje"
+
+msgid "General"
+msgstr "Ogólne"
+
+msgid "Appearance & Language"
+msgstr "Wygląd i język"
+
+msgid "Language"
+msgstr "Język"
+
+msgid "Follow System"
+msgstr "Zgodnie z systemem"
+
+msgid "Restart Figment to apply the language change"
+msgstr "Uruchom ponownie Figment, aby zastosować zmianę języka"
+
+msgid "Restart"
+msgstr "Uruchom ponownie"
+
+msgid "Appearance"
+msgstr "Wygląd"
+
+msgid "Light"
+msgstr "Jasny"
+
+msgid "Dark"
+msgstr "Ciemny"
+
+msgid "Startup Animation"
+msgstr "Animacja uruchamiania"
+
+msgid "Show the animated logo while Figment starts"
+msgstr "Wyświetlaj animowane logo podczas uruchamiania Figment"
+
+msgid "Behavior"
+msgstr "Zachowanie"
+
+msgid "Restore Open Tabs"
+msgstr "Przywracaj otwarte karty"
+
+msgid "Reopen your previous tabs when launching Figment"
+msgstr "Ponownie otwieraj poprzednie karty przy uruchomieniu Figment"
+
+msgid "Desktop Notifications"
+msgstr "Powiadomienia pulpitu"
+
+msgid "Show Figma mentions and comments as GNOME notifications"
+msgstr "Wyświetlaj wzmianki i komentarze z Figmy jako powiadomienia systemowe"
+
+msgid "Exports Folder"
+msgstr "Folder eksportów"
+
+msgid "Default (Downloads)"
+msgstr "Domyślny (Pobrane)"
+
+msgid "Choose Folder…"
+msgstr "Wybierz folder…"
+
+msgid "Choose Exports Folder"
+msgstr "Wybierz folder eksportów"
+
+msgid "Reset to Default"
+msgstr "Przywróć domyślny"
+
+msgid "Storage"
+msgstr "Pamięć i dane"
+
+msgid "Cache"
+msgstr "Pamięć podręczna"
+
+msgid "Clears temporary files without signing you out of Figma"
+msgstr "Usuwa pliki tymczasowe bez wylogowywania z Figmy"
+
+msgid "Clear"
+msgstr "Wyczyść"
+
+msgid "Cache cleared"
+msgstr "Wyczyszczono pamięć podręczną"

@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: figment 0.2.0\n"
 "Report-Msgid-Bugs-To: https://github.com/radomilcz/figment/issues\n"
-"PO-Revision-Date: 2026-12-14 23:35+0100\n"
+"PO-Revision-Date: 2026-12-15 00:20+0100\n"
 "Last-Translator: Radomil Martinec <107274849+radomilcz@users.noreply.github.com>\n"
 "Language-Team: Czech\n"
 "Language: cs\n"
@@ -88,8 +88,6 @@ msgstr "Odkaz byl zkopírován do schránky"
 msgid "Fullscreen"
 msgstr "Celá obrazovka"
 
-msgid "Local Fonts…"
-msgstr "Lokální písma…"
 
 msgid "Reload Local Fonts"
 msgstr "Znovu načíst písma"
@@ -213,3 +211,84 @@ msgstr "Zkuste jiný výraz."
 
 msgid "Native GNOME (GTK4 + libadwaita + WebKitGTK) wrapper for Figma with tabs and built-in local font support."
 msgstr "Nativní GNOME (GTK4 + libadwaita + WebKitGTK) obal pro Figmu se záložkami a vestavěnou podporou lokálních písem."
+
+msgid "Preferences"
+msgstr "Předvolby"
+
+msgid "General"
+msgstr "Obecné"
+
+msgid "Appearance & Language"
+msgstr "Vzhled a jazyk"
+
+msgid "Language"
+msgstr "Jazyk"
+
+msgid "Follow System"
+msgstr "Podle systému"
+
+msgid "Restart Figment to apply the language change"
+msgstr "Změna jazyka se projeví po restartu aplikace"
+
+msgid "Restart"
+msgstr "Restartovat"
+
+msgid "Appearance"
+msgstr "Vzhled"
+
+msgid "Light"
+msgstr "Světlý"
+
+msgid "Dark"
+msgstr "Tmavý"
+
+msgid "Startup Animation"
+msgstr "Úvodní animace"
+
+msgid "Show the animated logo while Figment starts"
+msgstr "Zobrazit animované logo při spuštění aplikace"
+
+msgid "Behavior"
+msgstr "Chování"
+
+msgid "Restore Open Tabs"
+msgstr "Obnovit otevřené karty"
+
+msgid "Reopen your previous tabs when launching Figment"
+msgstr "Při spuštění znovu otevřít předchozí karty"
+
+msgid "Desktop Notifications"
+msgstr "Oznámení na ploše"
+
+msgid "Show Figma mentions and comments as GNOME notifications"
+msgstr "Zobrazovat zmínky a komentáře z Figmy jako systémová oznámení"
+
+msgid "Exports Folder"
+msgstr "Složka pro exporty"
+
+msgid "Default (Downloads)"
+msgstr "Výchozí (Stažené)"
+
+msgid "Choose Folder…"
+msgstr "Vybrat složku…"
+
+msgid "Choose Exports Folder"
+msgstr "Vybrat složku pro exporty"
+
+msgid "Reset to Default"
+msgstr "Obnovit výchozí"
+
+msgid "Storage"
+msgstr "Úložiště"
+
+msgid "Cache"
+msgstr "Mezipaměť"
+
+msgid "Clears temporary files without signing you out of Figma"
+msgstr "Smaže dočasné soubory bez odhlášení z Figmy"
+
+msgid "Clear"
+msgstr "Vymazat"
+
+msgid "Cache cleared"
+msgstr "Mezipaměť byla vymazána"
