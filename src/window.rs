@@ -326,11 +326,6 @@ impl FigmentWindow {
                 tv_fs.set_reveal_top_bars(!fs);
                 hdr_fs.set_show_end_title_buttons(!fs);
                 hdr_fs.set_show_start_title_buttons(!fs);
-                if fs {
-                    hdr_fs.add_css_class("figment-fs-header");
-                } else {
-                    hdr_fs.remove_css_class("figment-fs-header");
-                }
                 unfs_btn.set_visible(fs);
             });
         }
@@ -2114,10 +2109,6 @@ fn install_compact_css() {
         headerbar.figment-header tabbar .end-action {
             padding-top: 0;
             padding-bottom: 0;
-        }
-        headerbar.figment-header.figment-fs-header {
-            background-color: color-mix(in srgb, var(--headerbar-bg-color) 94%, transparent);
-            box-shadow: 0 6px 20px rgba(0, 0, 0, 0.28), 0 1px 0 var(--headerbar-border-color);
         }
         .figment-splash {
             background-color: var(--window-bg-color);
