@@ -1704,7 +1704,7 @@ fn install_compact_css() {
             font-size: 36px;
             font-weight: 800;
             letter-spacing: -0.025em;
-            margin-end: 8px;
+            margin-right: 8px;
         }
         "#,
     );

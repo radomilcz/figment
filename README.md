@@ -12,7 +12,7 @@ No Electron — a ~1.5 MB native binary with integrated GNOME tabs, built-in loc
 - **Persistent Session & Pinned Tabs** — restores cookies, open & pinned tabs, and window geometry from `~/.local/share/figment/`.
 - **OAuth Popups, Notifications & Exports** — Google/SSO sign-in in transient popup windows, native GNOME desktop notifications for Figma mentions/comments, and PNG/SVG/PDF/FIG exports into your Downloads folder with an *Open Folder* toast.
 - **`figma://` URI Handler** — opens `figma://` links directly as a new tab in the running instance.
-- **Multilingual (GNU gettext)** — ships with English & Czech (`cs`); see [po/README.md](po/README.md) to add your language.
+- **Multilingual (GNU gettext)** — ships with 10 languages: English (`en`), Czech (`cs`), Slovak (`sk`), German (`de`), French (`fr`), Spanish (`es`), Italian (`it`), Polish (`pl`), Brazilian Portuguese (`pt_BR`), and Ukrainian (`uk`); see [po/README.md](po/README.md) to add more.
 
 ## Keyboard Shortcuts
 

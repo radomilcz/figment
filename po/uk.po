@@ -1,0 +1,214 @@
+# Ukrainian translation for Figment.
+# Copyright (C) 2026 Radomil Martinec
+# This file is distributed under the same license as the Figment package (GPL-3.0-or-later).
+#
+msgid ""
+msgstr ""
+"Project-Id-Version: figment 0.2.0\n"
+"Report-Msgid-Bugs-To: https://github.com/radomilcz/figment/issues\n"
+"PO-Revision-Date: 2026-12-15 00:06+0100\n"
+"Last-Translator: Radomil Martinec <107274849+radomilcz@users.noreply.github.com>\n"
+"Language-Team: Ukrainian\n"
+"Language: uk\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=3; plural=(n%10==1 && n%100!=11 ? 0 : n%10>=2 && n%10<=4 && (n%100<12 || n%100>14) ? 1 : 2);\n"
+
+msgid "Back (Alt+←)"
+msgstr "Назад (Alt+←)"
+
+msgid "Back"
+msgstr "Назад"
+
+msgid "Close Tab Overview (Esc)"
+msgstr "Закрити огляд вкладок (Esc)"
+
+msgid "Forward (Alt+→)"
+msgstr "Уперед (Alt+→)"
+
+msgid "Forward"
+msgstr "Уперед"
+
+msgid "Reload (Ctrl+R)"
+msgstr "Оновити (Ctrl+R)"
+
+msgid "Reload Tab"
+msgstr "Оновити вкладку"
+
+msgid "Stop Loading"
+msgstr "Зупинити завантаження"
+
+msgid "Home – Figma Files (Alt+Home)"
+msgstr "Додому – Файли Figma (Alt+Home)"
+
+msgid "Figma Home"
+msgstr "Головна Figma"
+
+msgid "New Tab (Ctrl+T)"
+msgstr "Нова вкладка (Ctrl+T)"
+
+msgid "Tab Overview (Ctrl+Shift+O)"
+msgstr "Огляд вкладок (Ctrl+Shift+O)"
+
+msgid "New Tab"
+msgstr "Нова вкладка"
+
+msgid "Close Tab"
+msgstr "Закрити вкладку"
+
+msgid "Next Tab"
+msgstr "Наступна вкладка"
+
+msgid "Previous Tab"
+msgstr "Попередня вкладка"
+
+msgid "Switch to Tab 1–9"
+msgstr "Перемкнути на вкладку 1–9"
+
+msgid "Tab Overview"
+msgstr "Огляд вкладок"
+
+msgid "Pin / Unpin Tab"
+msgstr "Закріпити / відкріпити вкладку"
+
+msgid "Duplicate Tab"
+msgstr "Дублювати вкладку"
+
+msgid "Copy Link"
+msgstr "Скопіювати посилання"
+
+msgid "Close Other Tabs"
+msgstr "Закрити інші вкладки"
+
+msgid "Link copied to clipboard"
+msgstr "Посилання скопійовано до буфера обміну"
+
+msgid "Fullscreen"
+msgstr "На весь екран"
+
+msgid "Local Fonts…"
+msgstr "Локальні шрифти…"
+
+msgid "Reload Local Fonts"
+msgstr "Перезавантажити шрифти"
+
+msgid "Zoom In"
+msgstr "Збільшити"
+
+msgid "Zoom Out"
+msgstr "Зменшити"
+
+msgid "Reset Zoom"
+msgstr "Початковий масштаб"
+
+msgid "Keyboard Shortcuts"
+msgstr "Комбінації клавіш"
+
+msgid "About Figment"
+msgstr "Про Figment"
+
+msgid "Main Menu"
+msgstr "Головне меню"
+
+msgid "Tabs"
+msgstr "Вкладки"
+
+msgid "Navigation"
+msgstr "Навігація"
+
+msgid "View & Fonts"
+msgstr "Вигляд і шрифти"
+
+msgid "Port {port} is already in use — using existing font agent"
+msgstr "Порт {port} уже зайнятий — використовується наявна служба шрифтів"
+
+msgid "Sign In – Figment"
+msgstr "Вхід – Figment"
+
+msgid "file"
+msgstr "файл"
+
+msgid "Saved: {filename}"
+msgstr "Збережено: {filename}"
+
+msgid "Open Folder"
+msgstr "Відкрити теку"
+
+msgid "Scanning local fonts…"
+msgstr "Завантаження шрифтів…"
+
+msgid "Scanning local fonts… {done} / {total}"
+msgstr "Завантаження шрифтів… {done} / {total}"
+
+msgid "Loaded {families} font families ({faces} faces)"
+msgstr "Завантажено: {families} гарнітур ({faces} накреслень)"
+
+msgid "Font changes detected ({families} families, {faces} faces)"
+msgstr "Виявлено зміни шрифтів ({families} гарнітур, {faces} накреслень)"
+
+msgid "Local Fonts"
+msgstr "Локальні шрифти"
+
+msgid "Another Font Service Is Active"
+msgstr "Активна інша служба шрифтів"
+
+msgid "Port {port} is already used by another process. Figment is relying on the existing service."
+msgstr "Порт {port} уже використовується іншим процесом. Figment покладається на наявну службу."
+
+msgid "Available Local Fonts"
+msgstr "Доступні шрифти"
+
+msgid "{families} families ({faces} faces)"
+msgstr "{families} гарнітур · {faces} накреслень"
+
+msgid "Custom Folders"
+msgstr "Власні теки"
+
+msgid "Additional directories scanned for local fonts. Reload the Figma tab after making changes."
+msgstr "Додаткові теки, з яких Figment завантажує шрифти. Після змін оновіть вкладку Figma."
+
+msgid "Add Folder…"
+msgstr "Додати теку…"
+
+msgid "{path} (not found)"
+msgstr "{path} (не знайдено)"
+
+msgid "Remove Folder"
+msgstr "Вилучити теку"
+
+msgid "Choose Font Folder"
+msgstr "Вибрати теку зі шрифтами"
+
+msgid "This folder is already watched"
+msgstr "Ця тека вже є у списку"
+
+msgid "System Font Folders"
+msgstr "Системні теки шрифтів"
+
+msgid "{active} of {total} directories available"
+msgstr "Активні: {active} із {total}"
+
+msgid "Not present on this system"
+msgstr "Тека не існує"
+
+msgid "Technical Details"
+msgstr "Технічні подробиці"
+
+msgid "Local Endpoint"
+msgstr "Локальна адреса"
+
+msgid "Indexed Font Files"
+msgstr "Файли шрифтів"
+
+msgid "Search fonts…"
+msgstr "Пошук шрифтів…"
+
+msgid "No Matching Fonts"
+msgstr "Шрифтів не знайдено"
+
+msgid "Try a different search query."
+msgstr "Спробуйте інший запит."
+
+msgid "Native GNOME (GTK4 + libadwaita + WebKitGTK) wrapper for Figma with tabs and built-in local font support."
+msgstr "Нативний GNOME-клієнт (GTK4 + libadwaita + WebKitGTK) для Figma із вкладками та вбудованою підтримкою локальних шрифтів."

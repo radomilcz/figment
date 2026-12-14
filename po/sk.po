@@ -1,0 +1,214 @@
+# Slovak translation for Figment.
+# Copyright (C) 2026 Radomil Martinec
+# This file is distributed under the same license as the Figment package (GPL-3.0-or-later).
+#
+msgid ""
+msgstr ""
+"Project-Id-Version: figment 0.2.0\n"
+"Report-Msgid-Bugs-To: https://github.com/radomilcz/figment/issues\n"
+"PO-Revision-Date: 2026-12-15 00:06+0100\n"
+"Last-Translator: Radomil Martinec <107274849+radomilcz@users.noreply.github.com>\n"
+"Language-Team: Slovak\n"
+"Language: sk\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=3; plural=(n==1) ? 0 : (n>=2 && n<=4) ? 1 : 2;\n"
+
+msgid "Back (Alt+←)"
+msgstr "Späť (Alt+←)"
+
+msgid "Back"
+msgstr "Späť"
+
+msgid "Close Tab Overview (Esc)"
+msgstr "Zavrieť prehľad kariet (Esc)"
+
+msgid "Forward (Alt+→)"
+msgstr "Dopredu (Alt+→)"
+
+msgid "Forward"
+msgstr "Dopredu"
+
+msgid "Reload (Ctrl+R)"
+msgstr "Obnoviť (Ctrl+R)"
+
+msgid "Reload Tab"
+msgstr "Obnoviť kartu"
+
+msgid "Stop Loading"
+msgstr "Zastaviť načítavanie"
+
+msgid "Home – Figma Files (Alt+Home)"
+msgstr "Domov – Súbory Figma (Alt+Home)"
+
+msgid "Figma Home"
+msgstr "Domov – Súbory Figma"
+
+msgid "New Tab (Ctrl+T)"
+msgstr "Nová karta (Ctrl+T)"
+
+msgid "Tab Overview (Ctrl+Shift+O)"
+msgstr "Prehľad kariet (Ctrl+Shift+O)"
+
+msgid "New Tab"
+msgstr "Nová karta"
+
+msgid "Close Tab"
+msgstr "Zavrieť kartu"
+
+msgid "Next Tab"
+msgstr "Ďalšia karta"
+
+msgid "Previous Tab"
+msgstr "Predchádzajúca karta"
+
+msgid "Switch to Tab 1–9"
+msgstr "Prepnúť na kartu 1–9"
+
+msgid "Tab Overview"
+msgstr "Prehľad kariet"
+
+msgid "Pin / Unpin Tab"
+msgstr "Pripnúť / odopnúť kartu"
+
+msgid "Duplicate Tab"
+msgstr "Duplikovať kartu"
+
+msgid "Copy Link"
+msgstr "Kopírovať odkaz"
+
+msgid "Close Other Tabs"
+msgstr "Zavrieť ostatné karty"
+
+msgid "Link copied to clipboard"
+msgstr "Odkaz bol skopírovaný do schránky"
+
+msgid "Fullscreen"
+msgstr "Celá obrazovka"
+
+msgid "Local Fonts…"
+msgstr "Lokálne písma…"
+
+msgid "Reload Local Fonts"
+msgstr "Znovu načítať písma"
+
+msgid "Zoom In"
+msgstr "Priblížiť"
+
+msgid "Zoom Out"
+msgstr "Oddialiť"
+
+msgid "Reset Zoom"
+msgstr "Pôvodná veľkosť"
+
+msgid "Keyboard Shortcuts"
+msgstr "Klávesové skratky"
+
+msgid "About Figment"
+msgstr "O aplikácii Figment"
+
+msgid "Main Menu"
+msgstr "Hlavná ponuka"
+
+msgid "Tabs"
+msgstr "Karty"
+
+msgid "Navigation"
+msgstr "Navigácia"
+
+msgid "View & Fonts"
+msgstr "Zobrazenie a písma"
+
+msgid "Port {port} is already in use — using existing font agent"
+msgstr "Port {port} už používa iný proces – využíva sa existujúca služba písiem"
+
+msgid "Sign In – Figment"
+msgstr "Prihlásenie – Figment"
+
+msgid "file"
+msgstr "súbor"
+
+msgid "Saved: {filename}"
+msgstr "Uložené: {filename}"
+
+msgid "Open Folder"
+msgstr "Otvoriť priečinok"
+
+msgid "Scanning local fonts…"
+msgstr "Načítavam písma…"
+
+msgid "Scanning local fonts… {done} / {total}"
+msgstr "Načítavam písma… {done} / {total}"
+
+msgid "Loaded {families} font families ({faces} faces)"
+msgstr "Načítané: {families} rodín písiem, {faces} rezov"
+
+msgid "Font changes detected ({families} families, {faces} faces)"
+msgstr "Zistené zmeny písiem ({families} rodín, {faces} rezov)"
+
+msgid "Local Fonts"
+msgstr "Lokálne písma"
+
+msgid "Another Font Service Is Active"
+msgstr "Používa sa iná služba písiem"
+
+msgid "Port {port} is already used by another process. Figment is relying on the existing service."
+msgstr "Port {port} je obsadený iným procesom, preto Figment používa existujúcu službu."
+
+msgid "Available Local Fonts"
+msgstr "Dostupné písma"
+
+msgid "{families} families ({faces} faces)"
+msgstr "{families} rodín písiem · {faces} rezov"
+
+msgid "Custom Folders"
+msgstr "Vlastné priečinky"
+
+msgid "Additional directories scanned for local fonts. Reload the Figma tab after making changes."
+msgstr "Ďalšie priečinky, z ktorých Figment načítava písma. Po úpravách obnovte kartu Figmy."
+
+msgid "Add Folder…"
+msgstr "Pridať priečinok…"
+
+msgid "{path} (not found)"
+msgstr "{path} (priečinok neexistuje)"
+
+msgid "Remove Folder"
+msgstr "Odobrať priečinok"
+
+msgid "Choose Font Folder"
+msgstr "Vybrať priečinok s písmami"
+
+msgid "This folder is already watched"
+msgstr "Tento priečinok už je v zozname"
+
+msgid "System Font Folders"
+msgstr "Systémové priečinky písiem"
+
+msgid "{active} of {total} directories available"
+msgstr "Aktívne: {active} z {total}"
+
+msgid "Not present on this system"
+msgstr "Priečinok neexistuje"
+
+msgid "Technical Details"
+msgstr "Technické podrobnosti"
+
+msgid "Local Endpoint"
+msgstr "Adresa služby písiem"
+
+msgid "Indexed Font Files"
+msgstr "Súbory písiem"
+
+msgid "Search fonts…"
+msgstr "Hľadať písmo…"
+
+msgid "No Matching Fonts"
+msgstr "Nič sa nenašlo"
+
+msgid "Try a different search query."
+msgstr "Skúste iný výraz."
+
+msgid "Native GNOME (GTK4 + libadwaita + WebKitGTK) wrapper for Figma with tabs and built-in local font support."
+msgstr "Natívny GNOME (GTK4 + libadwaita + WebKitGTK) klient pre Figmu s kartami a vstavanou podporou lokálnych písiem."

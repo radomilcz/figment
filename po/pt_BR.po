@@ -1,0 +1,214 @@
+# Brazilian Portuguese translation for Figment.
+# Copyright (C) 2026 Radomil Martinec
+# This file is distributed under the same license as the Figment package (GPL-3.0-or-later).
+#
+msgid ""
+msgstr ""
+"Project-Id-Version: figment 0.2.0\n"
+"Report-Msgid-Bugs-To: https://github.com/radomilcz/figment/issues\n"
+"PO-Revision-Date: 2026-12-15 00:06+0100\n"
+"Last-Translator: Radomil Martinec <107274849+radomilcz@users.noreply.github.com>\n"
+"Language-Team: Brazilian Portuguese\n"
+"Language: pt_BR\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=2; plural=(n > 1);\n"
+
+msgid "Back (Alt+←)"
+msgstr "Voltar (Alt+←)"
+
+msgid "Back"
+msgstr "Voltar"
+
+msgid "Close Tab Overview (Esc)"
+msgstr "Fechar visão geral das abas (Esc)"
+
+msgid "Forward (Alt+→)"
+msgstr "Avançar (Alt+→)"
+
+msgid "Forward"
+msgstr "Avançar"
+
+msgid "Reload (Ctrl+R)"
+msgstr "Recarregar (Ctrl+R)"
+
+msgid "Reload Tab"
+msgstr "Recarregar aba"
+
+msgid "Stop Loading"
+msgstr "Parar carregamento"
+
+msgid "Home – Figma Files (Alt+Home)"
+msgstr "Início – Arquivos do Figma (Alt+Home)"
+
+msgid "Figma Home"
+msgstr "Início do Figma"
+
+msgid "New Tab (Ctrl+T)"
+msgstr "Nova aba (Ctrl+T)"
+
+msgid "Tab Overview (Ctrl+Shift+O)"
+msgstr "Visão geral das abas (Ctrl+Shift+O)"
+
+msgid "New Tab"
+msgstr "Nova aba"
+
+msgid "Close Tab"
+msgstr "Fechar aba"
+
+msgid "Next Tab"
+msgstr "Próxima aba"
+
+msgid "Previous Tab"
+msgstr "Aba anterior"
+
+msgid "Switch to Tab 1–9"
+msgstr "Ir para a aba 1–9"
+
+msgid "Tab Overview"
+msgstr "Visão geral das abas"
+
+msgid "Pin / Unpin Tab"
+msgstr "Fixar / desafixar aba"
+
+msgid "Duplicate Tab"
+msgstr "Duplicar aba"
+
+msgid "Copy Link"
+msgstr "Copiar link"
+
+msgid "Close Other Tabs"
+msgstr "Fechar outras abas"
+
+msgid "Link copied to clipboard"
+msgstr "Link copiado para a área de transferência"
+
+msgid "Fullscreen"
+msgstr "Tela cheia"
+
+msgid "Local Fonts…"
+msgstr "Fontes locais…"
+
+msgid "Reload Local Fonts"
+msgstr "Recarregar fontes"
+
+msgid "Zoom In"
+msgstr "Aumentar zoom"
+
+msgid "Zoom Out"
+msgstr "Diminuir zoom"
+
+msgid "Reset Zoom"
+msgstr "Tamanho original"
+
+msgid "Keyboard Shortcuts"
+msgstr "Atalhos de teclado"
+
+msgid "About Figment"
+msgstr "Sobre o Figment"
+
+msgid "Main Menu"
+msgstr "Menu principal"
+
+msgid "Tabs"
+msgstr "Abas"
+
+msgid "Navigation"
+msgstr "Navegação"
+
+msgid "View & Fonts"
+msgstr "Visualização e fontes"
+
+msgid "Port {port} is already in use — using existing font agent"
+msgstr "A porta {port} já está em uso — usando o serviço de fontes existente"
+
+msgid "Sign In – Figment"
+msgstr "Entrar – Figment"
+
+msgid "file"
+msgstr "arquivo"
+
+msgid "Saved: {filename}"
+msgstr "Salvo: {filename}"
+
+msgid "Open Folder"
+msgstr "Abrir pasta"
+
+msgid "Scanning local fonts…"
+msgstr "Carregando fontes…"
+
+msgid "Scanning local fonts… {done} / {total}"
+msgstr "Carregando fontes… {done} / {total}"
+
+msgid "Loaded {families} font families ({faces} faces)"
+msgstr "{families} famílias de fontes carregadas ({faces} estilos)"
+
+msgid "Font changes detected ({families} families, {faces} faces)"
+msgstr "Alterações de fontes detectadas ({families} famílias, {faces} estilos)"
+
+msgid "Local Fonts"
+msgstr "Fontes locais"
+
+msgid "Another Font Service Is Active"
+msgstr "Outro serviço de fontes está ativo"
+
+msgid "Port {port} is already used by another process. Figment is relying on the existing service."
+msgstr "A porta {port} já está sendo usada por outro processo. O Figment usará o serviço existente."
+
+msgid "Available Local Fonts"
+msgstr "Fontes disponíveis"
+
+msgid "{families} families ({faces} faces)"
+msgstr "{families} famílias · {faces} estilos"
+
+msgid "Custom Folders"
+msgstr "Pastas personalizadas"
+
+msgid "Additional directories scanned for local fonts. Reload the Figma tab after making changes."
+msgstr "Pastas adicionais de onde o Figment carrega fontes. Recarregue a aba do Figma após alterações."
+
+msgid "Add Folder…"
+msgstr "Adicionar pasta…"
+
+msgid "{path} (not found)"
+msgstr "{path} (não encontrada)"
+
+msgid "Remove Folder"
+msgstr "Remover pasta"
+
+msgid "Choose Font Folder"
+msgstr "Escolher pasta de fontes"
+
+msgid "This folder is already watched"
+msgstr "Esta pasta já está na lista"
+
+msgid "System Font Folders"
+msgstr "Pastas de fontes do sistema"
+
+msgid "{active} of {total} directories available"
+msgstr "Ativas: {active} de {total}"
+
+msgid "Not present on this system"
+msgstr "A pasta não existe"
+
+msgid "Technical Details"
+msgstr "Detalhes técnicos"
+
+msgid "Local Endpoint"
+msgstr "Endereço local"
+
+msgid "Indexed Font Files"
+msgstr "Arquivos de fontes"
+
+msgid "Search fonts…"
+msgstr "Pesquisar fontes…"
+
+msgid "No Matching Fonts"
+msgstr "Nenhuma fonte encontrada"
+
+msgid "Try a different search query."
+msgstr "Tente outro termo de pesquisa."
+
+msgid "Native GNOME (GTK4 + libadwaita + WebKitGTK) wrapper for Figma with tabs and built-in local font support."
+msgstr "Cliente nativo do GNOME (GTK4 + libadwaita + WebKitGTK) para o Figma com abas e suporte integrado a fontes locais."

@@ -1,0 +1,214 @@
+# Italian translation for Figment.
+# Copyright (C) 2026 Radomil Martinec
+# This file is distributed under the same license as the Figment package (GPL-3.0-or-later).
+#
+msgid ""
+msgstr ""
+"Project-Id-Version: figment 0.2.0\n"
+"Report-Msgid-Bugs-To: https://github.com/radomilcz/figment/issues\n"
+"PO-Revision-Date: 2026-12-15 00:06+0100\n"
+"Last-Translator: Radomil Martinec <107274849+radomilcz@users.noreply.github.com>\n"
+"Language-Team: Italian\n"
+"Language: it\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=2; plural=(n != 1);\n"
+
+msgid "Back (Alt+←)"
+msgstr "Indietro (Alt+←)"
+
+msgid "Back"
+msgstr "Indietro"
+
+msgid "Close Tab Overview (Esc)"
+msgstr "Chiudi panoramica schede (Esc)"
+
+msgid "Forward (Alt+→)"
+msgstr "Avanti (Alt+→)"
+
+msgid "Forward"
+msgstr "Avanti"
+
+msgid "Reload (Ctrl+R)"
+msgstr "Ricarica (Ctrl+R)"
+
+msgid "Reload Tab"
+msgstr "Ricarica scheda"
+
+msgid "Stop Loading"
+msgstr "Interrompi caricamento"
+
+msgid "Home – Figma Files (Alt+Home)"
+msgstr "Home – File Figma (Alt+Home)"
+
+msgid "Figma Home"
+msgstr "Home Figma"
+
+msgid "New Tab (Ctrl+T)"
+msgstr "Nuova scheda (Ctrl+T)"
+
+msgid "Tab Overview (Ctrl+Shift+O)"
+msgstr "Panoramica schede (Ctrl+Maiusc+O)"
+
+msgid "New Tab"
+msgstr "Nuova scheda"
+
+msgid "Close Tab"
+msgstr "Chiudi scheda"
+
+msgid "Next Tab"
+msgstr "Scheda successiva"
+
+msgid "Previous Tab"
+msgstr "Scheda precedente"
+
+msgid "Switch to Tab 1–9"
+msgstr "Passa alla scheda 1–9"
+
+msgid "Tab Overview"
+msgstr "Panoramica schede"
+
+msgid "Pin / Unpin Tab"
+msgstr "Fissa / sblocca scheda"
+
+msgid "Duplicate Tab"
+msgstr "Duplica scheda"
+
+msgid "Copy Link"
+msgstr "Copia collegamento"
+
+msgid "Close Other Tabs"
+msgstr "Chiudi le altre schede"
+
+msgid "Link copied to clipboard"
+msgstr "Collegamento copiato negli appunti"
+
+msgid "Fullscreen"
+msgstr "Schermo intero"
+
+msgid "Local Fonts…"
+msgstr "Caratteri locali…"
+
+msgid "Reload Local Fonts"
+msgstr "Ricarica caratteri"
+
+msgid "Zoom In"
+msgstr "Ingrandisci"
+
+msgid "Zoom Out"
+msgstr "Riduci"
+
+msgid "Reset Zoom"
+msgstr "Dimensione originale"
+
+msgid "Keyboard Shortcuts"
+msgstr "Scorciatoie da tastiera"
+
+msgid "About Figment"
+msgstr "Informazioni su Figment"
+
+msgid "Main Menu"
+msgstr "Menu principale"
+
+msgid "Tabs"
+msgstr "Schede"
+
+msgid "Navigation"
+msgstr "Navigazione"
+
+msgid "View & Fonts"
+msgstr "Vista e caratteri"
+
+msgid "Port {port} is already in use — using existing font agent"
+msgstr "La porta {port} è già in uso — utilizzo del servizio caratteri esistente"
+
+msgid "Sign In – Figment"
+msgstr "Accedi – Figment"
+
+msgid "file"
+msgstr "file"
+
+msgid "Saved: {filename}"
+msgstr "Salvato: {filename}"
+
+msgid "Open Folder"
+msgstr "Apri cartella"
+
+msgid "Scanning local fonts…"
+msgstr "Caricamento caratteri…"
+
+msgid "Scanning local fonts… {done} / {total}"
+msgstr "Caricamento caratteri… {done} / {total}"
+
+msgid "Loaded {families} font families ({faces} faces)"
+msgstr "Caricate {families} famiglie di caratteri ({faces} stili)"
+
+msgid "Font changes detected ({families} families, {faces} faces)"
+msgstr "Modifiche ai caratteri rilevate ({families} famiglie, {faces} stili)"
+
+msgid "Local Fonts"
+msgstr "Caratteri locali"
+
+msgid "Another Font Service Is Active"
+msgstr "Un altro servizio caratteri è attivo"
+
+msgid "Port {port} is already used by another process. Figment is relying on the existing service."
+msgstr "La porta {port} è già utilizzata da un altro processo. Figment usa il servizio esistente."
+
+msgid "Available Local Fonts"
+msgstr "Caratteri disponibili"
+
+msgid "{families} families ({faces} faces)"
+msgstr "{families} famiglie · {faces} stili"
+
+msgid "Custom Folders"
+msgstr "Cartelle personalizzate"
+
+msgid "Additional directories scanned for local fonts. Reload the Figma tab after making changes."
+msgstr "Cartelle aggiuntive da cui Figment carica i caratteri. Ricarica la scheda Figma dopo le modifiche."
+
+msgid "Add Folder…"
+msgstr "Aggiungi cartella…"
+
+msgid "{path} (not found)"
+msgstr "{path} (non trovata)"
+
+msgid "Remove Folder"
+msgstr "Rimuovi cartella"
+
+msgid "Choose Font Folder"
+msgstr "Scegli cartella dei caratteri"
+
+msgid "This folder is already watched"
+msgstr "Questa cartella è già nell’elenco"
+
+msgid "System Font Folders"
+msgstr "Cartelle dei caratteri di sistema"
+
+msgid "{active} of {total} directories available"
+msgstr "Attive: {active} di {total}"
+
+msgid "Not present on this system"
+msgstr "La cartella non esiste"
+
+msgid "Technical Details"
+msgstr "Dettagli tecnici"
+
+msgid "Local Endpoint"
+msgstr "Indirizzo locale"
+
+msgid "Indexed Font Files"
+msgstr "File dei caratteri"
+
+msgid "Search fonts…"
+msgstr "Cerca caratteri…"
+
+msgid "No Matching Fonts"
+msgstr "Nessun carattere trovato"
+
+msgid "Try a different search query."
+msgstr "Prova con un altro termine di ricerca."
+
+msgid "Native GNOME (GTK4 + libadwaita + WebKitGTK) wrapper for Figma with tabs and built-in local font support."
+msgstr "Client nativo GNOME (GTK4 + libadwaita + WebKitGTK) per Figma con schede e supporto integrato per i caratteri locali."

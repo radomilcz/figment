@@ -1,0 +1,214 @@
+# Polish translation for Figment.
+# Copyright (C) 2026 Radomil Martinec
+# This file is distributed under the same license as the Figment package (GPL-3.0-or-later).
+#
+msgid ""
+msgstr ""
+"Project-Id-Version: figment 0.2.0\n"
+"Report-Msgid-Bugs-To: https://github.com/radomilcz/figment/issues\n"
+"PO-Revision-Date: 2026-12-15 00:06+0100\n"
+"Last-Translator: Radomil Martinec <107274849+radomilcz@users.noreply.github.com>\n"
+"Language-Team: Polish\n"
+"Language: pl\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=3; plural=(n==1 ? 0 : n%10>=2 && n%10<=4 && (n%100<10 || n%100>=20) ? 1 : 2);\n"
+
+msgid "Back (Alt+←)"
+msgstr "Wstecz (Alt+←)"
+
+msgid "Back"
+msgstr "Wstecz"
+
+msgid "Close Tab Overview (Esc)"
+msgstr "Zamknij przegląd kart (Esc)"
+
+msgid "Forward (Alt+→)"
+msgstr "Dalej (Alt+→)"
+
+msgid "Forward"
+msgstr "Dalej"
+
+msgid "Reload (Ctrl+R)"
+msgstr "Odśwież (Ctrl+R)"
+
+msgid "Reload Tab"
+msgstr "Odśwież kartę"
+
+msgid "Stop Loading"
+msgstr "Zatrzymaj ładowanie"
+
+msgid "Home – Figma Files (Alt+Home)"
+msgstr "Strona główna – Pliki Figma (Alt+Home)"
+
+msgid "Figma Home"
+msgstr "Strona główna Figma"
+
+msgid "New Tab (Ctrl+T)"
+msgstr "Nowa karta (Ctrl+T)"
+
+msgid "Tab Overview (Ctrl+Shift+O)"
+msgstr "Przegląd kart (Ctrl+Shift+O)"
+
+msgid "New Tab"
+msgstr "Nowa karta"
+
+msgid "Close Tab"
+msgstr "Zamknij kartę"
+
+msgid "Next Tab"
+msgstr "Następna karta"
+
+msgid "Previous Tab"
+msgstr "Poprzednia karta"
+
+msgid "Switch to Tab 1–9"
+msgstr "Przełącz na kartę 1–9"
+
+msgid "Tab Overview"
+msgstr "Przegląd kart"
+
+msgid "Pin / Unpin Tab"
+msgstr "Przypnij / odepnij kartę"
+
+msgid "Duplicate Tab"
+msgstr "Powiel kartę"
+
+msgid "Copy Link"
+msgstr "Kopiuj link"
+
+msgid "Close Other Tabs"
+msgstr "Zamknij pozostałe karty"
+
+msgid "Link copied to clipboard"
+msgstr "Link skopiowany do schowka"
+
+msgid "Fullscreen"
+msgstr "Pełny ekran"
+
+msgid "Local Fonts…"
+msgstr "Lokalne czcionki…"
+
+msgid "Reload Local Fonts"
+msgstr "Wczytaj ponownie czcionki"
+
+msgid "Zoom In"
+msgstr "Powiększ"
+
+msgid "Zoom Out"
+msgstr "Pomniejsz"
+
+msgid "Reset Zoom"
+msgstr "Rozmiar oryginalny"
+
+msgid "Keyboard Shortcuts"
+msgstr "Skróty klawiszowe"
+
+msgid "About Figment"
+msgstr "O programie Figment"
+
+msgid "Main Menu"
+msgstr "Menu główne"
+
+msgid "Tabs"
+msgstr "Karty"
+
+msgid "Navigation"
+msgstr "Nawigacja"
+
+msgid "View & Fonts"
+msgstr "Widok i czcionki"
+
+msgid "Port {port} is already in use — using existing font agent"
+msgstr "Port {port} jest już zajęty — używana jest istniejąca usługa czcionek"
+
+msgid "Sign In – Figment"
+msgstr "Logowanie – Figment"
+
+msgid "file"
+msgstr "plik"
+
+msgid "Saved: {filename}"
+msgstr "Zapisano: {filename}"
+
+msgid "Open Folder"
+msgstr "Otwórz folder"
+
+msgid "Scanning local fonts…"
+msgstr "Wczytywanie czcionek…"
+
+msgid "Scanning local fonts… {done} / {total}"
+msgstr "Wczytywanie czcionek… {done} / {total}"
+
+msgid "Loaded {families} font families ({faces} faces)"
+msgstr "Wczytano: {families} rodzin czcionek ({faces} odmian)"
+
+msgid "Font changes detected ({families} families, {faces} faces)"
+msgstr "Wykryto zmiany czcionek ({families} rodzin, {faces} odmian)"
+
+msgid "Local Fonts"
+msgstr "Lokalne czcionki"
+
+msgid "Another Font Service Is Active"
+msgstr "Działa inna usługa czcionek"
+
+msgid "Port {port} is already used by another process. Figment is relying on the existing service."
+msgstr "Port {port} jest już używany przez inny proces. Figment korzysta z istniejącej usługi."
+
+msgid "Available Local Fonts"
+msgstr "Dostępne czcionki"
+
+msgid "{families} families ({faces} faces)"
+msgstr "{families} rodzin czcionek · {faces} odmian"
+
+msgid "Custom Folders"
+msgstr "Własne foldery"
+
+msgid "Additional directories scanned for local fonts. Reload the Figma tab after making changes."
+msgstr "Dodatkowe foldery, z których Figment wczytuje czcionki. Po zmianach odśwież kartę Figma."
+
+msgid "Add Folder…"
+msgstr "Dodaj folder…"
+
+msgid "{path} (not found)"
+msgstr "{path} (nie znaleziono)"
+
+msgid "Remove Folder"
+msgstr "Usuń folder"
+
+msgid "Choose Font Folder"
+msgstr "Wybierz folder z czcionkami"
+
+msgid "This folder is already watched"
+msgstr "Ten folder jest już na liście"
+
+msgid "System Font Folders"
+msgstr "Systemowe foldery czcionek"
+
+msgid "{active} of {total} directories available"
+msgstr "Aktywne: {active} z {total}"
+
+msgid "Not present on this system"
+msgstr "Folder nie istnieje"
+
+msgid "Technical Details"
+msgstr "Szczegóły techniczne"
+
+msgid "Local Endpoint"
+msgstr "Lokalny adres usługi"
+
+msgid "Indexed Font Files"
+msgstr "Pliki czcionek"
+
+msgid "Search fonts…"
+msgstr "Szukaj czcionki…"
+
+msgid "No Matching Fonts"
+msgstr "Nie znaleziono czcionek"
+
+msgid "Try a different search query."
+msgstr "Spróbuj innego zapytania."
+
+msgid "Native GNOME (GTK4 + libadwaita + WebKitGTK) wrapper for Figma with tabs and built-in local font support."
+msgstr "Natywny klient GNOME (GTK4 + libadwaita + WebKitGTK) dla Figma z kartami i wbudowaną obsługą lokalnych czcionek."
