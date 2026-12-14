@@ -10,12 +10,12 @@
     </clipPath>
   </defs>
 
-  <!-- === FREEFORM GNOME HIG BAUHAUS TOUCAN (no tile, full silhouette) === -->
+  <!-- === FREEFORM GNOME HIG BAUHAUS TOUCAN === -->
   <g filter="url(#gnomeShadow)">
-    <!-- 1. Left body / wing: lush emerald quarter-circle (exact r=48 flush with head left edge x=14) -->
-    <path d="M 14 64 H 62 V 112 A 48 48 0 0 1 14 64 Z" fill="#12C47B"/>
+    <!-- 1. Body: emerald U-shape flush with head on top & left, semicircular base -->
+    <path d="M 14 64 H 62 V 88 A 24 24 0 0 1 14 88 Z" fill="#0ACF83"/>
 
-    <!-- 2. Right throat / bib: sunny yellow quarter-circle tucked under beak (r=28) -->
+    <!-- 2. Throat: sunny yellow quarter-circle tucked cleanly under the beak -->
     <path d="M 62 64 H 90 A 28 28 0 0 1 62 92 Z" fill="#FFD000"/>
 
     <!-- 3. Giant Toucan beak (x=62..118, y=16..64): bold Bauhaus color blocks -->
@@ -32,8 +32,5 @@
     <!-- 5. Iconic Bauhaus concentric eye -->
     <circle cx="38" cy="40" r="17.5" fill="#FFFFFF"/>
     <circle cx="40.5" cy="40" r="7.8" fill="#14161B"/>
-
-    <!-- 6. Geometric balance dot in bottom-left negative space (bright cyan) -->
-    <circle cx="22" cy="103" r="11.5" fill="#1EC8FF"/>
   </g>
 </svg>

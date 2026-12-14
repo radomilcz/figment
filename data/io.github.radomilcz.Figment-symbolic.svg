@@ -4,11 +4,9 @@
     <path fill-rule="evenodd" d="M 2 2 H 8 V 8 H 2 Z M 5 3.3 A 1.7 1.7 0 1 0 5 6.7 A 1.7 1.7 0 1 0 5 3.3 Z"/>
     <!-- Giant curved toucan beak -->
     <path d="M 8.5 2 A 6 6 0 0 1 14.5 8 H 8.5 Z"/>
-    <!-- Wing quarter-circle -->
-    <path d="M 2 8.5 H 8 V 14.5 A 6 6 0 0 1 2 8.5 Z"/>
+    <!-- Clean U-shaped body flush with head -->
+    <path d="M 2 8.5 H 8 V 11.5 A 3 3 0 0 1 2 11.5 Z"/>
     <!-- Throat quarter-circle -->
     <path d="M 8.5 8.5 H 11.5 A 3 3 0 0 1 8.5 11.5 Z" opacity="0.65"/>
-    <!-- Balance dot -->
-    <circle cx="3.2" cy="13.2" r="1.4"/>
   </g>
 </svg>
