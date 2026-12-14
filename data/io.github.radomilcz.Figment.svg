@@ -1,93 +1,52 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 128 128">
   <defs>
-    <!-- Deep obsidian GNOME HIG squircle -->
-    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0%" stop-color="#2a2a33"/>
-      <stop offset="100%" stop-color="#141419"/>
+    <!-- Glossy obsidian GNOME HIG squircle -->
+    <linearGradient id="tileBg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#202025"/>
+      <stop offset="100%" stop-color="#101013"/>
     </linearGradient>
-    <linearGradient id="topSheen" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0%" stop-color="#ffffff" stop-opacity="0.11"/>
-      <stop offset="100%" stop-color="#ffffff" stop-opacity="0"/>
+    <linearGradient id="rimGrad" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#ffffff" stop-opacity="0.24"/>
+      <stop offset="30%" stop-color="#ffffff" stop-opacity="0.06"/>
+      <stop offset="100%" stop-color="#ffffff" stop-opacity="0.14"/>
     </linearGradient>
-
-    <!-- Classic Figma 5-piece palette with rich tactile gradients -->
-    <linearGradient id="cRed" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0%" stop-color="#ff6538"/>
-      <stop offset="100%" stop-color="#e03a0e"/>
-    </linearGradient>
-    <linearGradient id="cCoral" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0%" stop-color="#ff8d7e"/>
-      <stop offset="100%" stop-color="#f25747"/>
-    </linearGradient>
-    <linearGradient id="cPurple" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0%" stop-color="#b97cff"/>
-      <stop offset="100%" stop-color="#8738eb"/>
-    </linearGradient>
-    <linearGradient id="cCyan" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0%" stop-color="#4dd0ff"/>
-      <stop offset="100%" stop-color="#0b9be0"/>
-    </linearGradient>
-    <linearGradient id="cGreen" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0%" stop-color="#2ee89e"/>
-      <stop offset="100%" stop-color="#06a868"/>
-    </linearGradient>
-
-    <filter id="tileShadow" x="-15%" y="-15%" width="130%" height="135%">
-      <feDropShadow dx="0" dy="3" stdDeviation="3" flood-color="#000000" flood-opacity="0.35"/>
-    </filter>
-    <filter id="pieceShadow" x="-25%" y="-25%" width="150%" height="150%">
-      <feDropShadow dx="0" dy="3.5" stdDeviation="3" flood-color="#000000" flood-opacity="0.48"/>
-    </filter>
-
-    <!-- Subtle Figma canvas dot pattern -->
-    <pattern id="dots" width="12" height="12" patternUnits="userSpaceOnUse">
-      <circle cx="6" cy="6" r="0.9" fill="#ffffff" fill-opacity="0.09"/>
-    </pattern>
+    <!-- Clean 90-degree giant Toucan beak (exact 38px height matching head square y=25..63, width 44px x=62..106) -->
+    <clipPath id="beakClip">
+      <path d="M 62 25 A 44 38 0 0 1 106 63 H 62 Z"/>
+    </clipPath>
   </defs>
 
-  <!-- Main GNOME HIG rounded tile with soft shadow -->
-  <g filter="url(#tileShadow)">
-    <rect x="12" y="12" width="104" height="104" rx="26" fill="url(#bg)"/>
-  </g>
-  <rect x="16" y="16" width="96" height="96" rx="22" fill="url(#dots)"/>
-  <rect x="12" y="12" width="104" height="52" rx="26" fill="url(#topSheen)"/>
+  <!-- Main obsidian rounded squircle -->
+  <rect x="10" y="10" width="108" height="108" rx="26" fill="url(#tileBg)"/>
+  <rect x="11" y="11" width="106" height="106" rx="25" fill="none" stroke="url(#rimGrad)" stroke-width="2"/>
 
-  <!-- Exploded / deconstructed classic 5-piece F with layered depth -->
+  <!-- === BAUHAUS GEOMETRIC TOUCAN (strictly grid-locked to x=24, x=62, y=25, y=63) === -->
 
-  <!-- 1. Bottom-left green teardrop (tilted & dropped) -->
-  <g transform="translate(49, 92) rotate(-14)" filter="url(#pieceShadow)">
-    <path d="M 0 -14 H 14 V 0 A 14 14 0 1 1 0 -14 Z" fill="url(#cGreen)"/>
-  </g>
+  <!-- 1. Left body / wing: pure emerald quarter-circle (exact r=38 flush with head left edge x=24) -->
+  <path d="M 24 63 H 62 V 101 A 38 38 0 0 1 24 63 Z" fill="#12C47B"/>
 
-  <!-- 2. Middle-left purple half-pill (tilted +8°) -->
-  <g transform="translate(46, 65) rotate(8)" filter="url(#pieceShadow)">
-    <path d="M -2 -13 H 14 V 13 H -2 A 13 13 0 0 1 -2 -13 Z" fill="url(#cPurple)"/>
-  </g>
+  <!-- 2. Right throat / bib: sunny yellow quarter-circle tucked under beak (r=22) -->
+  <path d="M 62 63 H 84 A 22 22 0 0 1 62 85 Z" fill="#FFD000"/>
 
-  <!-- 3. Top-left vermilion half-pill (kicked -17°) -->
-  <g transform="translate(45, 36) rotate(-17)" filter="url(#pieceShadow)">
-    <path d="M -2 -13 H 15 V 13 H -2 A 13 13 0 0 1 -2 -13 Z" fill="url(#cRed)"/>
-  </g>
-
-  <!-- 4. Middle-right cyan circle (bounced down-right with clean breathing room) -->
-  <g transform="translate(84, 79)" filter="url(#pieceShadow)">
-    <circle cx="0" cy="0" r="14" fill="url(#cCyan)"/>
-    <circle cx="-4" cy="-4.5" r="4" fill="#ffffff" fill-opacity="0.22"/>
+  <!-- 3. Giant Toucan beak (x=62..106, y=25..63): bold Bauhaus color blocks -->
+  <g clip-path="url(#beakClip)">
+    <!-- Primary vibrant tangerine -->
+    <rect x="62" y="25" width="44" height="38" fill="#FF581A"/>
+    <!-- Sunny yellow base band -->
+    <rect x="62" y="25" width="15" height="38" fill="#FFD000"/>
+    <!-- Lower jaw wedge (deep vermilion) -->
+    <polygon points="62,51 106,63 62,63" fill="#D92E14"/>
+    <!-- Vibrant purple beak tip accent -->
+    <circle cx="105" cy="62" r="10" fill="#8B3DFF"/>
   </g>
 
-  <!-- 5. Top-right coral half-pill — grabbed & rotated +21° inside a Figma selection box! -->
-  <g transform="translate(81, 38) rotate(21)">
-    <g filter="url(#pieceShadow)">
-      <path d="M -14 -13 H 2 A 13 13 0 0 1 2 13 H -14 Z" fill="url(#cCoral)"/>
-    </g>
-    <!-- Crisp #0D99FF bounding box & 4 corner resize handles -->
-    <rect x="-16" y="-15" width="33" height="30" fill="none" stroke="#0d99ff" stroke-width="1.8"/>
-    <rect x="-18.5" y="-17.5" width="5" height="5" fill="#ffffff" stroke="#0d99ff" stroke-width="1.4"/>
-    <rect x="14.5" y="-17.5" width="5" height="5" fill="#ffffff" stroke="#0d99ff" stroke-width="1.4"/>
-    <rect x="-18.5" y="12.5" width="5" height="5" fill="#ffffff" stroke="#0d99ff" stroke-width="1.4"/>
-    <rect x="14.5" y="12.5" width="5" height="5" fill="#ffffff" stroke="#0d99ff" stroke-width="1.4"/>
-  </g>
+  <!-- 4. Head: bold electric periwinkle square (38x38, x=24..62, y=25..63) -->
+  <rect x="24" y="25" width="38" height="38" fill="#7D85FF"/>
 
-  <!-- Crisp inner rim highlight -->
-  <rect x="13" y="13" width="102" height="102" rx="25" fill="none" stroke="#ffffff" stroke-opacity="0.12" stroke-width="2"/>
+  <!-- 5. Iconic Bauhaus concentric eye -->
+  <circle cx="43" cy="44" r="14" fill="#FFFFFF"/>
+  <circle cx="45" cy="44" r="6.2" fill="#14161B"/>
+
+  <!-- 6. Geometric balance dot in bottom-left negative space (bright cyan) -->
+  <circle cx="31" cy="94" r="9" fill="#1EC8FF"/>
 </svg>
