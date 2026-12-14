@@ -2,6 +2,7 @@ use crate::font_server::{FontServerStatus, PRIMARY_PORT};
 use crate::fonts::{FontCatalog, SharedFontCatalog};
 use crate::i18n::{tr, tr_f};
 use crate::session::{AppConfig, DEFAULT_FIGMA_URL, SessionState, app_cache_dir, app_data_dir};
+use crate::splash::SplashOverlay;
 use crate::watcher::FontWatcher;
 use gtk4::{gdk, gio, glib, prelude::*};
 use libadwaita as adw;
@@ -45,6 +46,7 @@ pub struct FigmentWindow {
     font_scan_label: gtk4::Label,
     is_scanning_fonts: Rc<Cell<bool>>,
     context_tab_page: Rc<RefCell<Option<adw::TabPage>>>,
+    splash: Rc<SplashOverlay>,
     last_download_dir: Rc<RefCell<Option<PathBuf>>>,
 }
 
@@ -228,10 +230,16 @@ impl FigmentWindow {
             .child(&font_scan_box)
             .build();
 
+        // Animated Bauhaus Toucan splash screen overlaying the content area while Figma initializes
+        let splash = Rc::new(SplashOverlay::new());
+        let content_overlay = gtk4::Overlay::new();
+        content_overlay.set_child(Some(&tab_view));
+        content_overlay.add_overlay(&splash.widget);
+
         let toolbar_view = adw::ToolbarView::new();
         toolbar_view.add_top_bar(&header);
         toolbar_view.add_top_bar(&font_scan_revealer);
-        toolbar_view.set_content(Some(&tab_view));
+        toolbar_view.set_content(Some(&content_overlay));
 
         let tab_overview = adw::TabOverview::builder()
             .view(&tab_view)
@@ -311,6 +319,7 @@ impl FigmentWindow {
             font_scan_label,
             is_scanning_fonts: Rc::new(Cell::new(false)),
             context_tab_page: Rc::new(RefCell::new(None)),
+            splash,
             last_download_dir: Rc::new(RefCell::new(None)),
         };
 
@@ -380,13 +389,16 @@ impl FigmentWindow {
             }
         });
 
-        // Keep TabPage loading spinner and reload button synced
+        // Keep TabPage loading spinner and reload button synced, and signal splash once initial load completes
         let page_load_weak = page.downgrade();
         let this_load = self.clone();
         web_view.connect_is_loading_notify(move |wv| {
             let loading = wv.is_loading();
             if let Some(page) = page_load_weak.upgrade() {
                 page.set_loading(loading);
+            }
+            if !loading {
+                this_load.splash.mark_page_ready();
             }
             this_load.update_nav_sensitivity();
         });
@@ -1684,6 +1696,9 @@ fn install_compact_css() {
         headerbar.figment-header tabbar .end-action {
             padding-top: 0;
             padding-bottom: 0;
+        }
+        .figment-splash {
+            background-color: var(--window-bg-color);
         }
         "#,
     );

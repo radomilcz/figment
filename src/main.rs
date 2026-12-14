@@ -2,6 +2,7 @@ mod font_server;
 mod fonts;
 mod i18n;
 mod session;
+mod splash;
 mod watcher;
 mod window;
 
