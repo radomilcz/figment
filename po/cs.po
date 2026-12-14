@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: figment 0.1.0\n"
 "Report-Msgid-Bugs-To: https://github.com/radomilcz/figment/issues\n"
-"PO-Revision-Date: 2026-12-14 23:15+0100\n"
+"PO-Revision-Date: 2026-12-14 23:20+0100\n"
 "Last-Translator: Radomil Martinec <107274849+radomilcz@users.noreply.github.com>\n"
 "Language-Team: Czech\n"
 "Language: cs\n"
@@ -46,11 +46,11 @@ msgstr "Přehled záložek"
 msgid "Fullscreen"
 msgstr "Celá obrazovka"
 
+msgid "Local Fonts…"
+msgstr "Lokální písma…"
+
 msgid "Reload Local Fonts"
 msgstr "Znovu načíst lokální písma"
-
-msgid "Local Fonts Status…"
-msgstr "Stav lokálních písem…"
 
 msgid "Zoom In"
 msgstr "Zvětšit"
@@ -71,7 +71,7 @@ msgid "Main Menu"
 msgstr "Hlavní nabídka"
 
 msgid "Port {port} is already in use — using existing font agent"
-msgstr "Port {port} už používá jiný proces – používá se stávající font agent"
+msgstr "Port {port} už používá jiný proces – používá se stávající služba písem"
 
 msgid "Sign In – Figment"
 msgstr "Přihlášení – Figment"
@@ -94,50 +94,29 @@ msgstr "Skenuji lokální písma… {done} / {total}"
 msgid "Loaded {families} font families ({faces} faces)"
 msgstr "Načteno {families} rodin písem ({faces} řezů)"
 
-msgid "Active on http://127.0.0.1:{port}"
-msgstr "Aktivní na http://127.0.0.1:{port}"
+msgid "Local Fonts"
+msgstr "Lokální písma"
 
-msgid "Port {port} is in use by another process"
-msgstr "Port {port} je obsazen jiným procesem"
+msgid "Another Font Service Is Active"
+msgstr "Běží jiná služba písem"
 
-msgid "Local Fonts for Figma"
-msgstr "Lokální písma pro Figmu"
+msgid "Port {port} is already used by another process. Figment is relying on the existing service."
+msgstr "Port {port} už používá jiný proces. Figment proto využívá stávající službu."
 
-msgid "Font Server"
-msgstr "Server písem"
+msgid "Available Local Fonts"
+msgstr "Dostupná lokální písma"
 
-msgid "After adding or removing font folders, reload the Figma tab to see changes in the font picker."
-msgstr "Po přidání nebo odebrání složek písem obnovte záložku Figmy, aby se změny projevily ve výběru písem."
+msgid "{families} families ({faces} faces)"
+msgstr "{families} rodin ({faces} řezů)"
 
-msgid "Local Font Helper"
-msgstr "Lokální služba písem"
+msgid "Custom Folders"
+msgstr "Vlastní složky"
 
-msgid "Rescan"
-msgstr "Znovu načíst"
-
-msgid "Indexed Fonts"
-msgstr "Načtená písma"
-
-msgid "{families} families • {faces} faces • {files} files"
-msgstr "{families} rodin • {faces} řezů • {files} souborů"
-
-msgid "Custom Watched Folders"
-msgstr "Vlastní sledované složky"
-
-msgid "Add extra folders with fonts (e.g. brand fonts or /mnt/Windows/Windows/Fonts)."
-msgstr "Přidejte další složky s písmy (např. firemní písma nebo /mnt/Windows/Windows/Fonts)."
-
-msgid "Add Custom Folder"
-msgstr "Přidat vlastní složku"
+msgid "Additional directories scanned for local fonts. Reload the Figma tab after making changes."
+msgstr "Další adresáře prohledávané pro lokální písma. Po změnách obnovte záložku Figmy."
 
 msgid "Add Folder…"
 msgstr "Přidat složku…"
-
-msgid "No custom folders added yet"
-msgstr "Zatím nejsou přidané žádné vlastní složky"
-
-msgid "Click “Add Folder…” above to include additional font directories"
-msgstr "Kliknutím na „Přidat složku…“ výše přidáte další adresáře s písmy"
 
 msgid "{path} (not found)"
 msgstr "{path} (nenalezeno)"
@@ -153,6 +132,30 @@ msgstr "Tato složka už je sledovaná"
 
 msgid "System Font Folders"
 msgstr "Výchozí systémové složky"
+
+msgid "{active} of {total} directories available"
+msgstr "Dostupné {active} ze {total} adresářů"
+
+msgid "Not present on this system"
+msgstr "Na tomto systému neexistuje"
+
+msgid "Technical Details"
+msgstr "Technické podrobnosti"
+
+msgid "Local Endpoint"
+msgstr "Lokální adresa"
+
+msgid "Indexed Font Files"
+msgstr "Zaindexované soubory písem"
+
+msgid "Search fonts…"
+msgstr "Hledat písma…"
+
+msgid "No Matching Fonts"
+msgstr "Žádná odpovídající písma"
+
+msgid "Try a different search query."
+msgstr "Zkuste jiný vyhledávací dotaz."
 
 msgid "Native GNOME (GTK4 + libadwaita + WebKitGTK) wrapper for Figma with tabs and built-in local font support."
 msgstr "Nativní GNOME (GTK4 + libadwaita + WebKitGTK) obal pro Figmu se záložkami a vestavěnou podporou lokálních písem."

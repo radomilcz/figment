@@ -30,7 +30,6 @@ pub struct FontCatalog {
     pub allowed_paths: HashSet<PathBuf>,
     pub total_faces: usize,
     pub default_dirs: Vec<PathBuf>,
-    pub custom_dirs: Vec<PathBuf>,
 }
 
 pub type SharedFontCatalog = Arc<RwLock<FontCatalog>>;
@@ -94,7 +93,6 @@ impl FontCatalog {
             allowed_paths,
             total_faces,
             default_dirs,
-            custom_dirs: custom_dirs.to_vec(),
         }
     }
 
@@ -113,6 +111,23 @@ impl FontCatalog {
             }
         }
         families.len()
+    }
+
+    /// Returns sorted (family_name, sorted_unique_styles) pairs for the UI font browser.
+    pub fn families_summary(&self) -> Vec<(String, Vec<String>)> {
+        let mut by_family: BTreeMap<String, Vec<String>> = BTreeMap::new();
+        for faces in self.files.values() {
+            for face in faces {
+                let styles = by_family.entry(face.family.clone()).or_default();
+                if !styles.contains(&face.style) {
+                    styles.push(face.style.clone());
+                }
+            }
+        }
+        for styles in by_family.values_mut() {
+            styles.sort();
+        }
+        by_family.into_iter().collect()
     }
 }
 

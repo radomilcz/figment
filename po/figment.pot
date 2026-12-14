@@ -42,10 +42,10 @@ msgstr ""
 msgid "Fullscreen"
 msgstr ""
 
-msgid "Reload Local Fonts"
+msgid "Local Fonts…"
 msgstr ""
 
-msgid "Local Fonts Status…"
+msgid "Reload Local Fonts"
 msgstr ""
 
 msgid "Zoom In"
@@ -90,49 +90,28 @@ msgstr ""
 msgid "Loaded {families} font families ({faces} faces)"
 msgstr ""
 
-msgid "Active on http://127.0.0.1:{port}"
+msgid "Local Fonts"
 msgstr ""
 
-msgid "Port {port} is in use by another process"
+msgid "Another Font Service Is Active"
 msgstr ""
 
-msgid "Local Fonts for Figma"
+msgid "Port {port} is already used by another process. Figment is relying on the existing service."
 msgstr ""
 
-msgid "Font Server"
+msgid "Available Local Fonts"
 msgstr ""
 
-msgid "After adding or removing font folders, reload the Figma tab to see changes in the font picker."
+msgid "{families} families ({faces} faces)"
 msgstr ""
 
-msgid "Local Font Helper"
+msgid "Custom Folders"
 msgstr ""
 
-msgid "Rescan"
-msgstr ""
-
-msgid "Indexed Fonts"
-msgstr ""
-
-msgid "{families} families • {faces} faces • {files} files"
-msgstr ""
-
-msgid "Custom Watched Folders"
-msgstr ""
-
-msgid "Add extra folders with fonts (e.g. brand fonts or /mnt/Windows/Windows/Fonts)."
-msgstr ""
-
-msgid "Add Custom Folder"
+msgid "Additional directories scanned for local fonts. Reload the Figma tab after making changes."
 msgstr ""
 
 msgid "Add Folder…"
-msgstr ""
-
-msgid "No custom folders added yet"
-msgstr ""
-
-msgid "Click “Add Folder…” above to include additional font directories"
 msgstr ""
 
 msgid "{path} (not found)"
@@ -148,6 +127,30 @@ msgid "This folder is already watched"
 msgstr ""
 
 msgid "System Font Folders"
+msgstr ""
+
+msgid "{active} of {total} directories available"
+msgstr ""
+
+msgid "Not present on this system"
+msgstr ""
+
+msgid "Technical Details"
+msgstr ""
+
+msgid "Local Endpoint"
+msgstr ""
+
+msgid "Indexed Font Files"
+msgstr ""
+
+msgid "Search fonts…"
+msgstr ""
+
+msgid "No Matching Fonts"
+msgstr ""
+
+msgid "Try a different search query."
 msgstr ""
 
 msgid "Native GNOME (GTK4 + libadwaita + WebKitGTK) wrapper for Figma with tabs and built-in local font support."

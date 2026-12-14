@@ -144,8 +144,8 @@ impl FigmentWindow {
         menu.append_section(None, &sec_tabs);
 
         let sec_fonts = gio::Menu::new();
+        sec_fonts.append(Some(&tr("Local Fonts…")), Some("win.show-fonts-info"));
         sec_fonts.append(Some(&tr("Reload Local Fonts")), Some("win.reload-fonts"));
-        sec_fonts.append(Some(&tr("Local Fonts Status…")), Some("win.show-fonts-info"));
         menu.append_section(None, &sec_fonts);
 
         let sec_tools = gio::Menu::new();
@@ -809,134 +809,200 @@ impl FigmentWindow {
 
     fn show_fonts_dialog(&self) {
         let dialog = adw::PreferencesDialog::builder()
-            .title(&tr("Local Fonts for Figma"))
-            .content_width(600)
+            .title(&tr("Local Fonts"))
+            .content_width(580)
             .content_height(560)
             .build();
 
         let page = adw::PreferencesPage::new();
 
-        // === Group 1: Font Server & Catalog Summary ===
-        let status_group = adw::PreferencesGroup::builder()
-            .title(&tr("Font Server"))
-            .description(&tr("After adding or removing font folders, reload the Figma tab to see changes in the font picker."))
+        // === Group 1: Overview & Searchable Font Browser ===
+        let overview_group = adw::PreferencesGroup::new();
+
+        // Port conflict notice shown ONLY when something is wrong (GNOME HIG: quiet when healthy)
+        if !self.font_status.primary_bound {
+            let warn_row = adw::ActionRow::builder()
+                .title(&tr("Another Font Service Is Active"))
+                .subtitle(&tr_f(
+                    "Port {port} is already used by another process. Figment is relying on the existing service.",
+                    &[("port", PRIMARY_PORT.to_string())],
+                ))
+                .build();
+            let warn_icon = gtk4::Image::from_icon_name("dialog-warning-symbolic");
+            warn_icon.add_css_class("warning");
+            warn_row.add_prefix(&warn_icon);
+            overview_group.add(&warn_row);
+        }
+
+        // Primary clickable row -> slides into searchable Font Browser subpage
+        let fonts_row = adw::ActionRow::builder()
+            .title(&tr("Available Local Fonts"))
+            .activatable(true)
             .build();
 
-        let server_subtitle = if self.font_status.primary_bound {
-            tr_f(
-                "Active on http://127.0.0.1:{port}",
-                &[("port", PRIMARY_PORT.to_string())],
-            )
-        } else {
-            tr_f(
-                "Port {port} is in use by another process",
-                &[("port", PRIMARY_PORT.to_string())],
-            )
-        };
-
-        let server_row = adw::ActionRow::builder()
-            .title(&tr("Local Font Helper"))
-            .subtitle(&server_subtitle)
-            .build();
-
-        let status_icon = if self.font_status.primary_bound {
-            let ic = gtk4::Image::from_icon_name("emblem-ok-symbolic");
-            ic.add_css_class("success");
-            ic
-        } else {
-            let ic = gtk4::Image::from_icon_name("dialog-warning-symbolic");
-            ic.add_css_class("warning");
-            ic
-        };
-        server_row.add_prefix(&status_icon);
+        // Prefix stack: switches seamlessly between green checkmark and AdwSpinner while scanning (zero layout jump)
+        let prefix_stack = gtk4::Stack::new();
+        prefix_stack.set_transition_type(gtk4::StackTransitionType::Crossfade);
+        let ok_icon = gtk4::Image::from_icon_name("emblem-ok-symbolic");
+        ok_icon.add_css_class("success");
+        let scan_spinner = adw::Spinner::new();
+        prefix_stack.add_named(&ok_icon, Some("ok"));
+        prefix_stack.add_named(&scan_spinner, Some("loading"));
+        prefix_stack.set_visible_child_name("ok");
+        fonts_row.add_prefix(&prefix_stack);
 
         let rescan_btn = gtk4::Button::builder()
-            .label(&tr("Rescan"))
+            .icon_name("view-refresh-symbolic")
+            .tooltip_text(&tr("Reload Local Fonts"))
             .valign(gtk4::Align::Center)
-            .css_classes(["pill"])
+            .css_classes(["flat"])
             .build();
-        server_row.add_suffix(&rescan_btn);
-        status_group.add(&server_row);
+        fonts_row.add_suffix(&rescan_btn);
+        fonts_row.add_suffix(&gtk4::Image::from_icon_name("go-next-symbolic"));
+        overview_group.add(&fonts_row);
 
-        let stats_row = adw::ActionRow::builder()
-            .title(&tr("Indexed Fonts"))
+        // Push searchable font browser subpage on row click
+        {
+            let catalog = self.catalog.clone();
+            let dlg = dialog.clone();
+            fonts_row.connect_activated(move |_| {
+                let subpage = build_font_browser_subpage(&catalog);
+                dlg.push_subpage(&subpage);
+            });
+        }
+
+        page.add(&overview_group);
+
+        // === Group 2: Custom Watched Folders (using native libadwaita AdwButtonRow) ===
+        let custom_group = adw::PreferencesGroup::builder()
+            .title(&tr("Custom Folders"))
+            .description(&tr("Additional directories scanned for local fonts. Reload the Figma tab after making changes."))
             .build();
-        stats_row.add_prefix(&gtk4::Image::from_icon_name("font-x-generic-symbolic"));
-        status_group.add(&stats_row);
 
-        // Live helper to refresh Indexed Fonts row subtitle
+        // Official libadwaita 1.6+ ButtonRow at the bottom of the boxed list
+        let add_folder_row = adw::ButtonRow::builder()
+            .title(&tr("Add Folder…"))
+            .start_icon_name("list-add-symbolic")
+            .build();
+
+        page.add(&custom_group);
+
+        // === Group 3: Collapsible System Folders & Technical Details (quiet by default) ===
+        let details_group = adw::PreferencesGroup::new();
+
+        let default_dirs = { self.catalog.read().unwrap().default_dirs.clone() };
+        let existing_default_count = default_dirs.iter().filter(|d| d.exists()).count();
+        let system_expander = adw::ExpanderRow::builder()
+            .title(&tr("System Font Folders"))
+            .subtitle(&tr_f(
+                "{active} of {total} directories available",
+                &[
+                    ("active", existing_default_count.to_string()),
+                    ("total", default_dirs.len().to_string()),
+                ],
+            ))
+            .build();
+        system_expander.add_prefix(&gtk4::Image::from_icon_name("folder-symbolic"));
+
+        for dir in default_dirs {
+            let exists = dir.exists();
+            let row = adw::ActionRow::builder()
+                .title(&dir.display().to_string())
+                .subtitle_lines(1)
+                .build();
+            if !exists {
+                row.add_css_class("dim-label");
+                row.set_subtitle(&tr("Not present on this system"));
+            } else {
+                let open_btn = gtk4::Button::builder()
+                    .icon_name("folder-open-symbolic")
+                    .tooltip_text(&tr("Open Folder"))
+                    .valign(gtk4::Align::Center)
+                    .css_classes(["flat"])
+                    .build();
+                let open_dir = dir.clone();
+                let win_ref = self.window.clone();
+                open_btn.connect_clicked(move |_| {
+                    let f = gio::File::for_path(&open_dir);
+                    gtk4::FileLauncher::new(Some(&f)).launch(
+                        Some(&win_ref),
+                        gio::Cancellable::NONE,
+                        |_| {},
+                    );
+                });
+                row.add_suffix(&open_btn);
+            }
+            system_expander.add_row(&row);
+        }
+        details_group.add(&system_expander);
+
+        // Technical details expander (port, indexed files count)
+        let tech_expander = adw::ExpanderRow::builder()
+            .title(&tr("Technical Details"))
+            .build();
+        tech_expander.add_prefix(&gtk4::Image::from_icon_name("preferences-system-symbolic"));
+
+        let endpoint_row = adw::ActionRow::builder()
+            .title(&tr("Local Endpoint"))
+            .subtitle(&format!("http://127.0.0.1:{PRIMARY_PORT}"))
+            .css_classes(["property"])
+            .build();
+        tech_expander.add_row(&endpoint_row);
+
+        let files_count_row = adw::ActionRow::builder()
+            .title(&tr("Indexed Font Files"))
+            .css_classes(["property"])
+            .build();
+        tech_expander.add_row(&files_count_row);
+
+        details_group.add(&tech_expander);
+        page.add(&details_group);
+
+        // Live helper to refresh stats across both overview row and technical details
         let refresh_stats: Rc<dyn Fn()> = {
             let catalog = self.catalog.clone();
-            let stats_row = stats_row.clone();
+            let fonts_row = fonts_row.clone();
+            let files_count_row = files_count_row.clone();
             Rc::new(move || {
                 let (families, faces, files) = {
                     let g = catalog.read().unwrap();
                     (g.family_count(), g.total_faces, g.files.len())
                 };
-                stats_row.set_subtitle(&tr_f(
-                    "{families} families • {faces} faces • {files} files",
+                fonts_row.set_subtitle(&tr_f(
+                    "{families} families ({faces} faces)",
                     &[
                         ("families", families.to_string()),
                         ("faces", faces.to_string()),
-                        ("files", files.to_string()),
                     ],
                 ));
+                files_count_row.set_subtitle(&files.to_string());
             })
         };
         refresh_stats();
 
-        // Inline progress indicator inside the dialog
-        let dlg_progress = gtk4::ProgressBar::builder()
-            .hexpand(true)
-            .valign(gtk4::Align::Center)
-            .build();
-        let dlg_progress_label = gtk4::Label::builder()
-            .label(&tr("Scanning local fonts…"))
-            .halign(gtk4::Align::Start)
-            .css_classes(["caption", "dim-label"])
-            .build();
-        let dlg_progress_box = gtk4::Box::builder()
-            .orientation(gtk4::Orientation::Vertical)
-            .spacing(6)
-            .margin_top(6)
-            .margin_bottom(6)
-            .build();
-        dlg_progress_box.append(&dlg_progress_label);
-        dlg_progress_box.append(&dlg_progress);
-        let dlg_progress_revealer = gtk4::Revealer::builder()
-            .transition_type(gtk4::RevealerTransitionType::SlideDown)
-            .reveal_child(false)
-            .child(&dlg_progress_box)
-            .build();
-        status_group.add(&dlg_progress_revealer);
-
-        // Shared rescan trigger wired to both dialog progress bar and main window progress bar
+        // Shared rescan trigger using AdwSpinner + live subtitle progress + dialog.add_toast
         let run_dialog_rescan: Rc<dyn Fn()> = {
             let this = self.clone();
+            let dlg = dialog.clone();
             let refresh_stats = refresh_stats.clone();
-            let dlg_rev = dlg_progress_revealer.clone();
-            let dlg_bar = dlg_progress.clone();
-            let dlg_lbl = dlg_progress_label.clone();
+            let fonts_row = fonts_row.clone();
+            let prefix_stack = prefix_stack.clone();
             let rescan_btn_ref = rescan_btn.clone();
             Rc::new(move || {
                 if this.is_scanning_fonts.get() {
                     return;
                 }
                 rescan_btn_ref.set_sensitive(false);
-                dlg_bar.set_fraction(0.0);
-                dlg_lbl.set_text(&tr("Scanning local fonts…"));
-                dlg_rev.set_reveal_child(true);
+                prefix_stack.set_visible_child_name("loading");
+                fonts_row.set_subtitle(&tr("Scanning local fonts…"));
 
-                // Mirror main window's font_scan_bar progress into dialog's progress bar while scanning
-                let src_bar = this.font_scan_bar.clone();
+                // Mirror live scan progress directly into the row subtitle (zero layout shift!)
                 let src_lbl = this.font_scan_label.clone();
-                let d_bar = dlg_bar.clone();
-                let d_lbl = dlg_lbl.clone();
+                let f_row = fonts_row.clone();
                 let is_scanning = this.is_scanning_fonts.clone();
                 glib::timeout_add_local(std::time::Duration::from_millis(35), move || {
-                    d_bar.set_fraction(src_bar.fraction());
-                    d_lbl.set_text(&src_lbl.text());
                     if is_scanning.get() {
+                        f_row.set_subtitle(&src_lbl.text());
                         glib::ControlFlow::Continue
                     } else {
                         glib::ControlFlow::Break
@@ -944,18 +1010,29 @@ impl FigmentWindow {
                 });
 
                 let refresh_done = refresh_stats.clone();
-                let rev_done = dlg_rev.clone();
-                let bar_done = dlg_bar.clone();
+                let stack_done = prefix_stack.clone();
                 let btn_done = rescan_btn_ref.clone();
+                let dlg_done = dlg.clone();
+                let catalog_done = this.catalog.clone();
                 this.trigger_font_rescan(Some(Box::new(move || {
-                    bar_done.set_fraction(1.0);
-                    refresh_done();
+                    stack_done.set_visible_child_name("ok");
                     btn_done.set_sensitive(true);
-                    glib::timeout_add_local_once(
-                        std::time::Duration::from_millis(650),
-                        move || {
-                            rev_done.set_reveal_child(false);
-                        },
+                    refresh_done();
+                    let (families, faces) = {
+                        let g = catalog_done.read().unwrap();
+                        (g.family_count(), g.total_faces)
+                    };
+                    dlg_done.add_toast(
+                        adw::Toast::builder()
+                            .title(tr_f(
+                                "Loaded {families} font families ({faces} faces)",
+                                &[
+                                    ("families", families.to_string()),
+                                    ("faces", faces.to_string()),
+                                ],
+                            ))
+                            .timeout(3)
+                            .build(),
                     );
                 })));
             })
@@ -966,24 +1043,7 @@ impl FigmentWindow {
             rescan_btn.connect_clicked(move |_| run());
         }
 
-        page.add(&status_group);
-
-        // === Group 2: Custom Watched Folders ===
-        let custom_group = adw::PreferencesGroup::builder()
-            .title(&tr("Custom Watched Folders"))
-            .description(&tr("Add extra folders with fonts (e.g. brand fonts or /mnt/Windows/Windows/Fonts)."))
-            .build();
-
-        let add_folder_btn = gtk4::Button::builder()
-            .css_classes(["flat"])
-            .tooltip_text(&tr("Add Custom Folder"))
-            .build();
-        let add_btn_box = gtk4::Box::new(gtk4::Orientation::Horizontal, 6);
-        add_btn_box.append(&gtk4::Image::from_icon_name("list-add-symbolic"));
-        add_btn_box.append(&gtk4::Label::new(Some(&tr("Add Folder…"))));
-        add_folder_btn.set_child(Some(&add_btn_box));
-        custom_group.set_header_suffix(Some(&add_folder_btn));
-
+        // Rebuild custom folder rows + keep AdwButtonRow cleanly pinned at the bottom
         let custom_rows: Rc<RefCell<Vec<gtk4::Widget>>> = Rc::new(RefCell::new(Vec::new()));
         let rebuild_custom_rows: Rc<RefCell<Option<Rc<dyn Fn()>>>> = Rc::new(RefCell::new(None));
 
@@ -991,6 +1051,7 @@ impl FigmentWindow {
             let this = self.clone();
             let custom_group = custom_group.clone();
             let custom_rows = custom_rows.clone();
+            let add_row = add_folder_row.clone();
             let rebuild_ref = rebuild_custom_rows.clone();
             let run_rescan = run_dialog_rescan.clone();
             Rc::new(move || {
@@ -999,18 +1060,6 @@ impl FigmentWindow {
                 }
 
                 let dirs = this.app_config.borrow().custom_font_dirs.clone();
-                if dirs.is_empty() {
-                    let empty_row = adw::ActionRow::builder()
-                        .title(&tr("No custom folders added yet"))
-                        .subtitle(&tr("Click “Add Folder…” above to include additional font directories"))
-                        .build();
-                    empty_row.add_css_class("dim-label");
-                    empty_row.add_prefix(&gtk4::Image::from_icon_name("folder-symbolic"));
-                    custom_group.add(&empty_row);
-                    custom_rows.borrow_mut().push(empty_row.upcast());
-                    return;
-                }
-
                 for dir in dirs {
                     let folder_name = dir
                         .file_name()
@@ -1029,12 +1078,17 @@ impl FigmentWindow {
                     let row = adw::ActionRow::builder()
                         .title(&folder_name)
                         .subtitle(&subtitle)
+                        .subtitle_lines(1)
                         .build();
-                    row.add_prefix(&gtk4::Image::from_icon_name(if exists {
+                    let icon = gtk4::Image::from_icon_name(if exists {
                         "folder-symbolic"
                     } else {
                         "dialog-warning-symbolic"
-                    }));
+                    });
+                    if !exists {
+                        icon.add_css_class("warning");
+                    }
+                    row.add_prefix(&icon);
 
                     if exists {
                         let open_btn = gtk4::Button::builder()
@@ -1079,6 +1133,10 @@ impl FigmentWindow {
                     custom_group.add(&row);
                     custom_rows.borrow_mut().push(row.upcast());
                 }
+
+                // Always keep "Add Folder…" ButtonRow as the last row of the boxed list
+                custom_group.add(&add_row);
+                custom_rows.borrow_mut().push(add_row.clone().upcast());
             })
         };
 
@@ -1087,14 +1145,16 @@ impl FigmentWindow {
 
         {
             let this = self.clone();
+            let dlg = dialog.clone();
             let rebuild_add = rebuild_fn.clone();
             let rescan_add = run_dialog_rescan.clone();
-            add_folder_btn.connect_clicked(move |_| {
+            add_folder_row.connect_activated(move |_| {
                 let chooser = gtk4::FileDialog::builder()
                     .title(&tr("Choose Font Folder"))
                     .modal(true)
                     .build();
                 let this_cb = this.clone();
+                let dlg_cb = dlg.clone();
                 let rebuild_cb = rebuild_add.clone();
                 let rescan_cb = rescan_add.clone();
                 chooser.select_folder(Some(&this.window), gio::Cancellable::NONE, move |res| {
@@ -1104,62 +1164,18 @@ impl FigmentWindow {
                                 rebuild_cb();
                                 rescan_cb();
                             } else {
-                                this_cb.show_toast(&tr("This folder is already watched"));
+                                dlg_cb.add_toast(
+                                    adw::Toast::builder()
+                                        .title(tr("This folder is already watched"))
+                                        .timeout(3)
+                                        .build(),
+                                );
                             }
                         }
                     }
                 });
             });
         }
-
-        page.add(&custom_group);
-
-        // === Group 3: Default System Folders ===
-        let system_group = adw::PreferencesGroup::builder()
-            .title(&tr("System Font Folders"))
-            .build();
-
-        let default_dirs = { self.catalog.read().unwrap().default_dirs.clone() };
-        for dir in default_dirs {
-            let exists = dir.exists();
-            let folder_name = dir
-                .file_name()
-                .map(|s| s.to_string_lossy().into_owned())
-                .unwrap_or_else(|| dir.display().to_string());
-            let row = adw::ActionRow::builder()
-                .title(&folder_name)
-                .subtitle(&dir.display().to_string())
-                .build();
-            let icon = gtk4::Image::from_icon_name("folder-symbolic");
-            if !exists {
-                icon.add_css_class("dim-label");
-                row.add_css_class("dim-label");
-            }
-            row.add_prefix(&icon);
-
-            if exists {
-                let open_btn = gtk4::Button::builder()
-                    .icon_name("folder-open-symbolic")
-                    .tooltip_text(&tr("Open Folder"))
-                    .valign(gtk4::Align::Center)
-                    .css_classes(["flat"])
-                    .build();
-                let open_dir = dir.clone();
-                let win_ref = self.window.clone();
-                open_btn.connect_clicked(move |_| {
-                    let f = gio::File::for_path(&open_dir);
-                    gtk4::FileLauncher::new(Some(&f)).launch(
-                        Some(&win_ref),
-                        gio::Cancellable::NONE,
-                        |_| {},
-                    );
-                });
-                row.add_suffix(&open_btn);
-            }
-            system_group.add(&row);
-        }
-
-        page.add(&system_group);
 
         dialog.add(&page);
         dialog.present(Some(&self.window));
@@ -1221,6 +1237,98 @@ impl FigmentWindow {
         };
         state.save();
     }
+}
+
+fn build_font_browser_subpage(catalog: &SharedFontCatalog) -> adw::NavigationPage {
+    let families = { catalog.read().unwrap().families_summary() };
+
+    let header = adw::HeaderBar::new();
+
+    let search_entry = gtk4::SearchEntry::builder()
+        .placeholder_text(&tr("Search fonts…"))
+        .hexpand(true)
+        .build();
+    let search_clamp = adw::Clamp::builder()
+        .maximum_size(520)
+        .margin_start(12)
+        .margin_end(12)
+        .margin_top(6)
+        .margin_bottom(6)
+        .child(&search_entry)
+        .build();
+
+    let list_box = gtk4::ListBox::builder()
+        .selection_mode(gtk4::SelectionMode::None)
+        .css_classes(["boxed-list"])
+        .build();
+
+    let mut rows: Vec<(String, adw::ActionRow)> = Vec::with_capacity(families.len());
+    for (family, styles) in &families {
+        let styles_text = styles.join(", ");
+        let row = adw::ActionRow::builder()
+            .title(family)
+            .subtitle(&styles_text)
+            .subtitle_lines(1)
+            .build();
+        let count_lbl = gtk4::Label::builder()
+            .label(&styles.len().to_string())
+            .valign(gtk4::Align::Center)
+            .css_classes(["caption", "dim-label"])
+            .build();
+        row.add_suffix(&count_lbl);
+        list_box.append(&row);
+        rows.push((family.to_lowercase(), row));
+    }
+
+    let list_clamp = adw::Clamp::builder()
+        .maximum_size(520)
+        .margin_start(12)
+        .margin_end(12)
+        .margin_top(6)
+        .margin_bottom(18)
+        .child(&list_box)
+        .build();
+
+    let scrolled = gtk4::ScrolledWindow::builder()
+        .hscrollbar_policy(gtk4::PolicyType::Never)
+        .vexpand(true)
+        .child(&list_clamp)
+        .build();
+
+    let empty_page = adw::StatusPage::builder()
+        .icon_name("system-search-symbolic")
+        .title(&tr("No Matching Fonts"))
+        .description(&tr("Try a different search query."))
+        .build();
+
+    let content_stack = gtk4::Stack::new();
+    content_stack.add_named(&scrolled, Some("list"));
+    content_stack.add_named(&empty_page, Some("empty"));
+    content_stack.set_visible_child_name(if rows.is_empty() { "empty" } else { "list" });
+
+    let stack_ref = content_stack.clone();
+    search_entry.connect_search_changed(move |entry| {
+        let query = entry.text().trim().to_lowercase();
+        let mut visible = 0usize;
+        for (lower_name, row) in &rows {
+            let show = query.is_empty() || lower_name.contains(&query);
+            row.set_visible(show);
+            if show {
+                visible += 1;
+            }
+        }
+        stack_ref.set_visible_child_name(if visible == 0 { "empty" } else { "list" });
+    });
+
+    let toolbar = adw::ToolbarView::new();
+    toolbar.add_top_bar(&header);
+    toolbar.add_top_bar(&search_clamp);
+    toolbar.set_content(Some(&content_stack));
+
+    adw::NavigationPage::builder()
+        .title(&tr("Available Local Fonts"))
+        .child(&toolbar)
+        .build()
 }
 
 fn install_compact_css() {
