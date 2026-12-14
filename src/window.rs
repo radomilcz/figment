@@ -120,7 +120,9 @@ impl FigmentWindow {
             .view(&tab_view)
             .autohide(false)
             .expand_tabs(false)
+            .hexpand(true)
             .build();
+        tab_bar.add_css_class("inline");
 
         let tab_button = adw::TabButton::builder()
             .view(&tab_view)
@@ -158,10 +160,10 @@ impl FigmentWindow {
             .primary(true)
             .build();
 
-        // Sleek compact HeaderBar
-        let title_widget = adw::WindowTitle::new("Figment", "");
+        // Single compact HeaderBar with tabs integrated directly into the title area
         let header = adw::HeaderBar::builder()
-            .title_widget(&title_widget)
+            .title_widget(&tab_bar)
+            .centering_policy(adw::CenteringPolicy::Loose)
             .build();
         header.pack_start(&nav_box);
         header.pack_start(&reload_btn);
@@ -172,7 +174,6 @@ impl FigmentWindow {
 
         let toolbar_view = adw::ToolbarView::new();
         toolbar_view.add_top_bar(&header);
-        toolbar_view.add_top_bar(&tab_bar);
         toolbar_view.set_content(Some(&tab_view));
 
         let tab_overview = adw::TabOverview::builder()
@@ -213,7 +214,7 @@ impl FigmentWindow {
         };
 
         this.setup_actions();
-        this.setup_signals(title_widget);
+        this.setup_signals();
         this.setup_downloads();
 
         // Restore saved tabs, then append any CLI/figma:// URLs
@@ -393,15 +394,19 @@ impl FigmentWindow {
         });
     }
 
-    fn setup_signals(&self, title_widget: adw::WindowTitle) {
-        // Update header subtitle & nav buttons on tab switch
+    fn setup_signals(&self) {
+        // Update window title & nav buttons on tab switch
         let this_sel = self.clone();
         self.tab_view.connect_selected_page_notify(move |tv| {
             if let Some(page) = tv.selected_page() {
                 let title = page.title();
-                title_widget.set_subtitle(&title);
+                if title.is_empty() || title == "Figma" {
+                    this_sel.window.set_title(Some("Figment"));
+                } else {
+                    this_sel.window.set_title(Some(&format!("{title} – Figment")));
+                }
             } else {
-                title_widget.set_subtitle("");
+                this_sel.window.set_title(Some("Figment"));
             }
             this_sel.update_nav_sensitivity();
         });
