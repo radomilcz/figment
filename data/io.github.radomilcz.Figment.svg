@@ -1,49 +1,39 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 128 128">
   <defs>
-    <!-- Glossy obsidian full-bleed GNOME squircle (120x120 to match dock optical weight) -->
-    <linearGradient id="tileBg" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0%" stop-color="#202025"/>
-      <stop offset="100%" stop-color="#101013"/>
-    </linearGradient>
-    <linearGradient id="rimGrad" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0%" stop-color="#ffffff" stop-opacity="0.24"/>
-      <stop offset="30%" stop-color="#ffffff" stop-opacity="0.06"/>
-      <stop offset="100%" stop-color="#ffffff" stop-opacity="0.14"/>
-    </linearGradient>
-    <!-- Clean 90-degree giant Toucan beak -->
+    <!-- Subtle GNOME HIG elevation shadow so the freeform mascot pops on both dark & light themes -->
+    <filter id="gnomeShadow" x="-15%" y="-15%" width="130%" height="135%">
+      <feDropShadow dx="0" dy="3" stdDeviation="2.5" flood-color="#000000" flood-opacity="0.28"/>
+    </filter>
+    <!-- Giant 90-degree Toucan beak (width 56, height 48) -->
     <clipPath id="beakClip">
-      <path d="M 62 25 A 44 38 0 0 1 106 63 H 62 Z"/>
+      <path d="M 62 16 A 56 48 0 0 1 118 64 H 62 Z"/>
     </clipPath>
   </defs>
 
-  <!-- Main obsidian rounded squircle (full GNOME dock optical size) -->
-  <rect x="4" y="4" width="120" height="120" rx="28" fill="url(#tileBg)"/>
-  <rect x="5" y="5" width="118" height="118" rx="27" fill="none" stroke="url(#rimGrad)" stroke-width="2"/>
+  <!-- === FREEFORM GNOME HIG BAUHAUS TOUCAN (no tile, full silhouette) === -->
+  <g filter="url(#gnomeShadow)">
+    <!-- 1. Left body / wing: lush emerald quarter-circle (exact r=48 flush with head left edge x=14) -->
+    <path d="M 14 64 H 62 V 112 A 48 48 0 0 1 14 64 Z" fill="#12C47B"/>
 
-  <!-- === BAUHAUS GEOMETRIC TOUCAN (scaled cleanly to fill the 120x120 tile) === -->
-  <g transform="translate(64, 64) scale(1.13) translate(-64, -64)">
-    <!-- 1. Left body / wing: pure emerald quarter-circle -->
-    <path d="M 24 63 H 62 V 101 A 38 38 0 0 1 24 63 Z" fill="#12C47B"/>
+    <!-- 2. Right throat / bib: sunny yellow quarter-circle tucked under beak (r=28) -->
+    <path d="M 62 64 H 90 A 28 28 0 0 1 62 92 Z" fill="#FFD000"/>
 
-    <!-- 2. Right throat / bib: sunny yellow quarter-circle tucked under beak -->
-    <path d="M 62 63 H 84 A 22 22 0 0 1 62 85 Z" fill="#FFD000"/>
-
-    <!-- 3. Giant Toucan beak: bold Bauhaus color blocks -->
+    <!-- 3. Giant Toucan beak (x=62..118, y=16..64): bold Bauhaus color blocks -->
     <g clip-path="url(#beakClip)">
-      <rect x="62" y="25" width="44" height="38" fill="#FF581A"/>
-      <rect x="62" y="25" width="15" height="38" fill="#FFD000"/>
-      <polygon points="62,51 106,63 62,63" fill="#D92E14"/>
-      <circle cx="105" cy="62" r="10" fill="#8B3DFF"/>
+      <rect x="62" y="16" width="56" height="48" fill="#FF581A"/>
+      <rect x="62" y="16" width="19" height="48" fill="#FFD000"/>
+      <polygon points="62,49 118,64 62,64" fill="#D92E14"/>
+      <circle cx="117" cy="63" r="13" fill="#8B3DFF"/>
     </g>
 
-    <!-- 4. Head: bold electric periwinkle square -->
-    <rect x="24" y="25" width="38" height="38" fill="#7D85FF"/>
+    <!-- 4. Head: bold electric periwinkle square (48x48, x=14..62, y=16..64) -->
+    <rect x="14" y="16" width="48" height="48" fill="#7D85FF"/>
 
     <!-- 5. Iconic Bauhaus concentric eye -->
-    <circle cx="43" cy="44" r="14" fill="#FFFFFF"/>
-    <circle cx="45" cy="44" r="6.2" fill="#14161B"/>
+    <circle cx="38" cy="40" r="17.5" fill="#FFFFFF"/>
+    <circle cx="40.5" cy="40" r="7.8" fill="#14161B"/>
 
-    <!-- 6. Geometric balance dot in bottom-left negative space -->
-    <circle cx="31" cy="94" r="9" fill="#1EC8FF"/>
+    <!-- 6. Geometric balance dot in bottom-left negative space (bright cyan) -->
+    <circle cx="22" cy="103" r="11.5" fill="#1EC8FF"/>
   </g>
 </svg>
