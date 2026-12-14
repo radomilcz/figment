@@ -806,38 +806,22 @@ impl FigmentWindow {
 
 fn install_compact_css() {
     let provider = gtk4::CssProvider::new();
-    provider.load_from_data(
+    // Remove only AdwTabBar's extra vertical padding when embedded inside AdwHeaderBar,
+    // so the HeaderBar keeps the exact standard GNOME/Nautilus height (46 px) and button sizes.
+    provider.load_from_string(
         r#"
-        headerbar.figment-header {
-            min-height: 38px;
-            padding-top: 0;
-            padding-bottom: 0;
+        headerbar.figment-header tabbar .box {
+            padding: 0;
         }
-        headerbar.figment-header > windowhandle > box {
-            padding-top: 2px;
-            padding-bottom: 2px;
-        }
-        headerbar.figment-header tabbar,
-        headerbar.figment-header tabbar .box,
         headerbar.figment-header tabbar tabbox {
-            min-height: 32px;
             padding-top: 0;
             padding-bottom: 0;
-            margin-top: 0;
-            margin-bottom: 0;
-            background: transparent;
-            box-shadow: none;
+            min-height: 34px;
         }
-        headerbar.figment-header tabbar tab {
-            min-height: 30px;
-            padding-top: 2px;
-            padding-bottom: 2px;
-        }
-        headerbar.figment-header button {
-            min-height: 28px;
-            min-width: 28px;
-            padding-top: 2px;
-            padding-bottom: 2px;
+        headerbar.figment-header tabbar .start-action,
+        headerbar.figment-header tabbar .end-action {
+            padding-top: 0;
+            padding-bottom: 0;
         }
         "#,
     );
