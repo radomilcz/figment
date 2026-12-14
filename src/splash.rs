@@ -1,4 +1,5 @@
 use gtk4::cairo;
+use gtk4::graphene;
 use gtk4::{glib, prelude::*};
 use std::cell::{Cell, RefCell};
 use std::f64::consts::PI;
@@ -293,4 +294,214 @@ fn draw_animated_toucan(cr: &cairo::Context, t: f64) {
         }
         cr.restore().ok();
     }
+}
+
+/// Builds an interactive 128×128 Bauhaus Toucan canvas for the About dialog whose pupil
+/// subtly and smoothly follows the mouse cursor across `host` without ever crowding the
+/// edge of the sclera, and blinks gently when clicked.
+pub fn create_about_toucan(
+    size: i32,
+    host: &impl IsA<gtk4::Widget>,
+) -> (gtk4::DrawingArea, gtk4::EventControllerMotion) {
+    // Max pupil travel in 128×128 icon coordinates (sclera r=20.5, pupil r=9.0 -> max physical=11.5).
+    // Capping at 4.6 (~40% of available room) keeps the gaze tasteful and never cross-eyed.
+    const MAX_PUPIL_OFFSET: f64 = 4.6;
+    const SOFT_RADIUS_PX: f64 = 95.0;
+
+    let canvas = gtk4::DrawingArea::builder()
+        .content_width(size)
+        .content_height(size)
+        .halign(gtk4::Align::Center)
+        .valign(gtk4::Align::Center)
+        .build();
+
+    let target = Rc::new(Cell::new((0.0_f64, 0.0_f64)));
+    let current = Rc::new(Cell::new((0.0_f64, 0.0_f64)));
+    let blink_start: Rc<Cell<Option<Instant>>> = Rc::new(Cell::new(None));
+    let blink_scale = Rc::new(Cell::new(1.0_f64));
+    let last_tick = Rc::new(Cell::new(Instant::now()));
+
+    // Render static Toucan with dynamic pupil offset & blink
+    {
+        let current_draw = current.clone();
+        let blink_draw = blink_scale.clone();
+        canvas.set_draw_func(move |_area, cr, width, height| {
+            let (px, py) = current_draw.get();
+            let bs = blink_draw.get();
+            let s = (width.min(height) as f64).max(1.0);
+            let scale = s / 128.0;
+            cr.save().ok();
+            cr.translate((width as f64 - s) * 0.5, (height as f64 - s) * 0.5);
+            cr.scale(scale, scale);
+            draw_toucan_with_gaze(cr, px, py, bs);
+            cr.restore().ok();
+        });
+    }
+
+    // Track cursor across the entire parent window (capture phase so widgets don't swallow motion)
+    let motion = gtk4::EventControllerMotion::new();
+    motion.set_propagation_phase(gtk4::PropagationPhase::Capture);
+    {
+        let host_w = host.as_ref().clone();
+        let canvas_m = canvas.clone();
+        let target_m = target.clone();
+        motion.connect_motion(move |_, x, y| {
+            let Some(pt) = host_w.compute_point(&canvas_m, &graphene::Point::new(x as f32, y as f32))
+            else {
+                return;
+            };
+            let cw = canvas_m.width() as f64;
+            let ch = canvas_m.height() as f64;
+            if cw < 1.0 || ch < 1.0 {
+                return;
+            }
+            let s = cw.min(ch);
+            let eye_x = (cw - s) * 0.5 + s * (36.0 / 128.0);
+            let eye_y = (ch - s) * 0.5 + s * (36.0 / 128.0);
+            let dx = pt.x() as f64 - eye_x;
+            let dy = pt.y() as f64 - eye_y;
+            let dist = (dx * dx + dy * dy).sqrt();
+            if dist > 0.5 {
+                let mag = MAX_PUPIL_OFFSET * (dist / (dist + SOFT_RADIUS_PX));
+                target_m.set((dx / dist * mag, dy / dist * mag));
+            } else {
+                target_m.set((0.0, 0.0));
+            }
+        });
+    }
+    {
+        let target_l = target.clone();
+        motion.connect_leave(move |_| {
+            target_l.set((0.0, 0.0));
+        });
+    }
+    host.add_controller(motion.clone());
+
+    // Gentle playful blink when clicking the Toucan
+    {
+        let blink_click = blink_start.clone();
+        let click = gtk4::GestureClick::new();
+        click.connect_released(move |_, _, _, _| {
+            blink_click.set(Some(Instant::now()));
+        });
+        canvas.add_controller(click);
+    }
+
+    // VSync-smoothed interpolation (only queues redraws when moving or blinking -> 0% idle CPU)
+    {
+        let target_t = target.clone();
+        let current_t = current.clone();
+        let blink_start_t = blink_start.clone();
+        let blink_scale_t = blink_scale.clone();
+        let last_t = last_tick.clone();
+        canvas.add_tick_callback(move |area, _clock| {
+            let now = Instant::now();
+            let dt = now.duration_since(last_t.get()).as_secs_f64().clamp(0.001, 0.05);
+            last_t.set(now);
+
+            let mut dirty = false;
+
+            let (tx, ty) = target_t.get();
+            let (cx, cy) = current_t.get();
+            let dx = tx - cx;
+            let dy = ty - cy;
+            if dx.abs() > 0.015 || dy.abs() > 0.015 {
+                let factor = 1.0 - (-13.0 * dt).exp();
+                current_t.set((cx + dx * factor, cy + dy * factor));
+                dirty = true;
+            } else if cx != tx || cy != ty {
+                current_t.set((tx, ty));
+                dirty = true;
+            }
+
+            if let Some(bs_time) = blink_start_t.get() {
+                let elapsed = now.duration_since(bs_time).as_secs_f64();
+                let dur = 0.18;
+                if elapsed < dur {
+                    let wave = (elapsed / dur * PI).sin();
+                    blink_scale_t.set(1.0 - 0.92 * wave);
+                    dirty = true;
+                } else {
+                    blink_start_t.set(None);
+                    blink_scale_t.set(1.0);
+                    dirty = true;
+                }
+            }
+
+            if dirty {
+                area.queue_draw();
+            }
+            glib::ControlFlow::Continue
+        });
+    }
+
+    (canvas, motion)
+}
+
+fn draw_toucan_with_gaze(cr: &cairo::Context, pupil_dx: f64, pupil_dy: f64, blink_scale_y: f64) {
+    // 1. Emerald U-body (#0ACF83)
+    cr.set_source_rgb(0.039, 0.812, 0.514);
+    cr.move_to(8.0, 64.0);
+    cr.line_to(64.0, 64.0);
+    cr.line_to(64.0, 92.0);
+    cr.arc(36.0, 92.0, 28.0, 0.0, PI);
+    cr.close_path();
+    cr.fill().ok();
+
+    // 2. Sunny yellow lower beak (#FFD000)
+    cr.set_source_rgb(1.0, 0.816, 0.0);
+    cr.move_to(64.0, 64.0);
+    cr.line_to(92.0, 64.0);
+    cr.arc(64.0, 64.0, 28.0, 0.0, PI * 0.5);
+    cr.close_path();
+    cr.fill().ok();
+
+    // 3. Giant 56×56 upper beak
+    cr.save().ok();
+    cr.move_to(64.0, 8.0);
+    cr.arc(64.0, 64.0, 56.0, -PI * 0.5, 0.0);
+    cr.line_to(64.0, 64.0);
+    cr.close_path();
+    cr.clip();
+
+    // Blazing orange main beak (#FF661A)
+    cr.set_source_rgb(1.0, 0.400, 0.102);
+    cr.rectangle(64.0, 8.0, 56.0, 56.0);
+    cr.fill().ok();
+
+    // Smooth yellow dorsal arch (#FFD000)
+    cr.set_source_rgb(1.0, 0.816, 0.0);
+    cr.move_to(64.0, 8.0);
+    cr.line_to(120.0, 8.0);
+    cr.line_to(120.0, 64.0);
+    cr.curve_to(103.5, 32.5, 84.0, 28.0, 64.0, 30.0);
+    cr.close_path();
+    cr.fill().ok();
+
+    // Purple S-curve tip (#A259FF)
+    cr.set_source_rgb(0.635, 0.349, 1.0);
+    cr.arc(120.0, 64.0, 28.0, 0.0, 2.0 * PI);
+    cr.fill().ok();
+    cr.restore().ok();
+
+    // 4. Electric periwinkle head square (#7D85FF)
+    cr.set_source_rgb(0.490, 0.522, 1.0);
+    cr.rectangle(8.0, 8.0, 56.0, 56.0);
+    cr.fill().ok();
+
+    // 5. Centered Bauhaus eye with subtle mouse-tracking pupil & blink
+    cr.save().ok();
+    cr.translate(36.0, 36.0);
+    cr.scale(1.0, blink_scale_y.max(0.01));
+
+    // White sclera
+    cr.set_source_rgb(1.0, 1.0, 1.0);
+    cr.arc(0.0, 0.0, 20.5, 0.0, 2.0 * PI);
+    cr.fill().ok();
+
+    // Obsidian pupil (#14161B)
+    cr.set_source_rgb(0.078, 0.086, 0.106);
+    cr.arc(pupil_dx, pupil_dy, 9.0, 0.0, 2.0 * PI);
+    cr.fill().ok();
+    cr.restore().ok();
 }

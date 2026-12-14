@@ -2,7 +2,7 @@ use crate::font_server::{FontServerStatus, PRIMARY_PORT};
 use crate::fonts::{FontCatalog, SharedFontCatalog};
 use crate::i18n::{AVAILABLE_LANGUAGES, original_language_env, tr, tr_f};
 use crate::session::{AppConfig, DEFAULT_FIGMA_URL, SessionState, app_cache_dir, app_data_dir};
-use crate::splash::SplashOverlay;
+use crate::splash::{SplashOverlay, create_about_toucan};
 use crate::watcher::FontWatcher;
 use gtk4::{gdk, gio, glib, prelude::*};
 use libadwaita as adw;
@@ -969,7 +969,7 @@ impl FigmentWindow {
             win.add_action(&act);
         }
 
-        // About dialog
+        // About dialog with interactive eye-tracking Bauhaus Toucan
         {
             let this = self.clone();
             let act = gio::SimpleAction::new("about", None);
@@ -984,6 +984,28 @@ impl FigmentWindow {
                     .comments(&tr("Native GNOME (GTK4 + libadwaita + WebKitGTK) wrapper for Figma with tabs and built-in local font support."))
                     .license_type(gtk4::License::Gpl30)
                     .build();
+
+                // Replace the static 128px app icon with our live eye-tracking Toucan canvas
+                if let Some(root) = about.child() {
+                    if let Some(img) = find_icon_image(&root, "io.github.radomilcz.Figment") {
+                        if let Some(parent_box) =
+                            img.parent().and_then(|p| p.downcast::<gtk4::Box>().ok())
+                        {
+                            let (toucan, motion) = create_about_toucan(128, &this.window);
+                            img.set_visible(false);
+                            parent_box.prepend(&toucan);
+
+                            let win_ref = this.window.clone();
+                            let motion_slot = RefCell::new(Some(motion));
+                            about.connect_closed(move |_| {
+                                if let Some(ctrl) = motion_slot.borrow_mut().take() {
+                                    win_ref.remove_controller(&ctrl);
+                                }
+                            });
+                        }
+                    }
+                }
+
                 about.present(Some(&this.window));
             });
             win.add_action(&act);
@@ -1987,6 +2009,22 @@ impl FigmentWindow {
         };
         state.save();
     }
+}
+
+fn find_icon_image(widget: &gtk4::Widget, target_icon: &str) -> Option<gtk4::Image> {
+    if let Ok(img) = widget.clone().downcast::<gtk4::Image>() {
+        if img.icon_name().as_deref() == Some(target_icon) {
+            return Some(img);
+        }
+    }
+    let mut child = widget.first_child();
+    while let Some(c) = child {
+        if let Some(found) = find_icon_image(&c, target_icon) {
+            return Some(found);
+        }
+        child = c.next_sibling();
+    }
+    None
 }
 
 fn apply_color_scheme(scheme: &str) {
