@@ -145,8 +145,6 @@ msgstr "Завантажено: {families} гарнітур ({faces} накре�
 msgid "Font changes detected ({families} families, {faces} faces)"
 msgstr "Виявлено зміни шрифтів ({families} гарнітур, {faces} накреслень)"
 
-msgid "Local Fonts"
-msgstr "Локальні шрифти"
 
 msgid "Another Font Service Is Active"
 msgstr "Активна інша служба шрифтів"
@@ -291,3 +289,9 @@ msgstr "Очистити"
 
 msgid "Cache cleared"
 msgstr "Кеш очищено"
+
+msgid "Fonts"
+msgstr "Шрифти"
+
+msgid "Exit Fullscreen (F11)"
+msgstr "Вийти з повноекранного режиму (F11)"

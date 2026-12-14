@@ -145,8 +145,6 @@ msgstr "Wczytano: {families} rodzin czcionek ({faces} odmian)"
 msgid "Font changes detected ({families} families, {faces} faces)"
 msgstr "Wykryto zmiany czcionek ({families} rodzin, {faces} odmian)"
 
-msgid "Local Fonts"
-msgstr "Lokalne czcionki"
 
 msgid "Another Font Service Is Active"
 msgstr "Działa inna usługa czcionek"
@@ -291,3 +289,9 @@ msgstr "Wyczyść"
 
 msgid "Cache cleared"
 msgstr "Wyczyszczono pamięć podręczną"
+
+msgid "Fonts"
+msgstr "Czcionki"
+
+msgid "Exit Fullscreen (F11)"
+msgstr "Opuść pełny ekran (F11)"

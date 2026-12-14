@@ -145,8 +145,6 @@ msgstr "{families} famílias de fontes carregadas ({faces} estilos)"
 msgid "Font changes detected ({families} families, {faces} faces)"
 msgstr "Alterações de fontes detectadas ({families} famílias, {faces} estilos)"
 
-msgid "Local Fonts"
-msgstr "Fontes locais"
 
 msgid "Another Font Service Is Active"
 msgstr "Outro serviço de fontes está ativo"
@@ -291,3 +289,9 @@ msgstr "Limpar"
 
 msgid "Cache cleared"
 msgstr "Cache limpo"
+
+msgid "Fonts"
+msgstr "Fontes"
+
+msgid "Exit Fullscreen (F11)"
+msgstr "Sair da tela cheia (F11)"

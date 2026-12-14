@@ -145,8 +145,6 @@ msgstr "Načítané: {families} rodín písiem, {faces} rezov"
 msgid "Font changes detected ({families} families, {faces} faces)"
 msgstr "Zistené zmeny písiem ({families} rodín, {faces} rezov)"
 
-msgid "Local Fonts"
-msgstr "Lokálne písma"
 
 msgid "Another Font Service Is Active"
 msgstr "Používa sa iná služba písiem"
@@ -291,3 +289,9 @@ msgstr "Vymazať"
 
 msgid "Cache cleared"
 msgstr "Vyrovnávacia pamäť bola vymazaná"
+
+msgid "Fonts"
+msgstr "Písma"
+
+msgid "Exit Fullscreen (F11)"
+msgstr "Ukončiť celú obrazovku (F11)"

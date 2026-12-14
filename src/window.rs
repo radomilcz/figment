@@ -185,6 +185,13 @@ impl FigmentWindow {
             .primary(true)
             .build();
 
+        let unfullscreen_btn = gtk4::Button::builder()
+            .icon_name("view-restore-symbolic")
+            .tooltip_text(&tr("Exit Fullscreen (F11)"))
+            .action_name("win.toggle-fullscreen")
+            .visible(false)
+            .build();
+
         // Compact unified header+tabs styling so the top bar stays slim (~38 px)
         install_compact_css();
 
@@ -197,6 +204,7 @@ impl FigmentWindow {
         header.pack_start(&nav_box);
         header.pack_start(&reload_btn);
         header.pack_start(&home_btn);
+        header.pack_end(&unfullscreen_btn);
         header.pack_end(&menu_btn);
         header.pack_end(&tab_button);
         header.pack_end(&new_tab_btn);
@@ -299,6 +307,40 @@ impl FigmentWindow {
 
         if session.maximized {
             window.maximize();
+        }
+
+        // Fullscreen UX (GNOME HIG): auto-hide top bar with hover reveal, hide broken window
+        // maximize buttons, and show a dedicated Exit Fullscreen button instead.
+        {
+            let tv_fs = toolbar_view.clone();
+            let hdr_fs = header.clone();
+            let unfs_btn = unfullscreen_btn.clone();
+            window.connect_fullscreened_notify(move |win| {
+                let fs = win.is_fullscreen();
+                tv_fs.set_extend_content_to_top_edge(fs);
+                tv_fs.set_reveal_top_bars(!fs);
+                hdr_fs.set_show_end_title_buttons(!fs);
+                hdr_fs.set_show_start_title_buttons(!fs);
+                unfs_btn.set_visible(fs);
+            });
+        }
+        {
+            let motion = gtk4::EventControllerMotion::new();
+            motion.set_propagation_phase(gtk4::PropagationPhase::Capture);
+            let win_m = window.clone();
+            let tv_m = toolbar_view.clone();
+            let menu_m = menu_btn.clone();
+            motion.connect_motion(move |_, _x, y| {
+                if !win_m.is_fullscreen() {
+                    return;
+                }
+                if y <= 8.0 {
+                    tv_m.set_reveal_top_bars(true);
+                } else if y > 64.0 && !menu_m.is_active() {
+                    tv_m.set_reveal_top_bars(false);
+                }
+            });
+            window.add_controller(motion);
         }
 
         let (watcher, watcher_rx) = FontWatcher::start(&loaded_config.custom_font_dirs);
@@ -1052,8 +1094,6 @@ impl FigmentWindow {
     fn show_preferences_dialog(&self) {
         let dialog = adw::PreferencesDialog::builder()
             .title(&tr("Preferences"))
-            .content_width(600)
-            .content_height(600)
             .build();
 
         // =========================================================================
@@ -1365,11 +1405,11 @@ impl FigmentWindow {
         dialog.add(&general_page);
 
         // =========================================================================
-        // Page 2: Local Fonts
+        // Page 2: Fonts
         // =========================================================================
         let page = adw::PreferencesPage::builder()
             .name("fonts")
-            .title(&tr("Local Fonts"))
+            .title(&tr("Fonts"))
             .icon_name("font-x-generic-symbolic")
             .build();
 

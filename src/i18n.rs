@@ -7,17 +7,17 @@ const DOMAIN: &str = "figment";
 
 static ORIGINAL_LANGUAGE_ENV: OnceLock<Option<OsString>> = OnceLock::new();
 
-/// Languages shipped with Figment, shown in their own native names (GNOME HIG).
+/// Languages shipped with Figment, sorted alphabetically by native name (GNOME HIG).
 pub const AVAILABLE_LANGUAGES: &[(&str, &str)] = &[
-    ("en", "English"),
     ("cs", "Čeština"),
-    ("sk", "Slovenčina"),
     ("de", "Deutsch"),
-    ("fr", "Français"),
+    ("en", "English"),
     ("es", "Español"),
+    ("fr", "Français"),
     ("it", "Italiano"),
     ("pl", "Polski"),
     ("pt_BR", "Português (Brasil)"),
+    ("sk", "Slovenčina"),
     ("uk", "Українська"),
 ];
 

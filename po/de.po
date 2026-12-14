@@ -145,8 +145,6 @@ msgstr "{families} Schriftfamilien geladen ({faces} Schriftschnitte)"
 msgid "Font changes detected ({families} families, {faces} faces)"
 msgstr "Schriftänderungen erkannt ({families} Familien, {faces} Schnitte)"
 
-msgid "Local Fonts"
-msgstr "Lokale Schriften"
 
 msgid "Another Font Service Is Active"
 msgstr "Ein anderer Schriftdienst ist aktiv"
@@ -291,3 +289,9 @@ msgstr "Leeren"
 
 msgid "Cache cleared"
 msgstr "Zwischenspeicher geleert"
+
+msgid "Fonts"
+msgstr "Schriften"
+
+msgid "Exit Fullscreen (F11)"
+msgstr "Vollbild beenden (F11)"

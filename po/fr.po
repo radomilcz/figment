@@ -145,8 +145,6 @@ msgstr "{families} familles de polices chargées ({faces} styles)"
 msgid "Font changes detected ({families} families, {faces} faces)"
 msgstr "Changements de polices détectés ({families} familles, {faces} styles)"
 
-msgid "Local Fonts"
-msgstr "Polices locales"
 
 msgid "Another Font Service Is Active"
 msgstr "Un autre service de polices est actif"
@@ -291,3 +289,9 @@ msgstr "Effacer"
 
 msgid "Cache cleared"
 msgstr "Cache effacé"
+
+msgid "Fonts"
+msgstr "Polices"
+
+msgid "Exit Fullscreen (F11)"
+msgstr "Quitter le plein écran (F11)"

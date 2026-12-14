@@ -145,8 +145,6 @@ msgstr "Caricate {families} famiglie di caratteri ({faces} stili)"
 msgid "Font changes detected ({families} families, {faces} faces)"
 msgstr "Modifiche ai caratteri rilevate ({families} famiglie, {faces} stili)"
 
-msgid "Local Fonts"
-msgstr "Caratteri locali"
 
 msgid "Another Font Service Is Active"
 msgstr "Un altro servizio caratteri è attivo"
@@ -291,3 +289,9 @@ msgstr "Svuota"
 
 msgid "Cache cleared"
 msgstr "Cache svuotata"
+
+msgid "Fonts"
+msgstr "Caratteri"
+
+msgid "Exit Fullscreen (F11)"
+msgstr "Esci da schermo intero (F11)"

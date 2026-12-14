@@ -142,8 +142,6 @@ msgstr ""
 msgid "Font changes detected ({families} families, {faces} faces)"
 msgstr ""
 
-msgid "Local Fonts"
-msgstr ""
 
 msgid "Another Font Service Is Active"
 msgstr ""
@@ -287,4 +285,10 @@ msgid "Clear"
 msgstr ""
 
 msgid "Cache cleared"
+msgstr ""
+
+msgid "Fonts"
+msgstr ""
+
+msgid "Exit Fullscreen (F11)"
 msgstr ""
