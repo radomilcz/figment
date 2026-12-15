@@ -165,6 +165,41 @@ fn ease_out_back(x: f64) -> f64 {
     1.0 + c3 * (x - 1.0).powi(3) + c1 * (x - 1.0).powi(2)
 }
 
+/// White sclera radius in 128x128 icon coordinates.
+const SCLERA_RADIUS: f64 = 20.5;
+/// Blue iris radius (73.9/302.25 of the 56 px head, as in the logo).
+const IRIS_RADIUS: f64 = 13.7;
+/// Black pupil radius (37.9/302.25 of the 56 px head, as in the logo).
+const PUPIL_RADIUS: f64 = 7.0;
+/// Corner radius of the head's top-left corner (150/302.25 of the 56 px head).
+const HEAD_CORNER_RADIUS: f64 = 27.79;
+
+/// The 56x56 head at (8, 8) with only its top-left corner rounded.
+fn head_path(cr: &cairo::Context) {
+    let r = HEAD_CORNER_RADIUS;
+    cr.new_sub_path();
+    cr.move_to(64.0, 8.0);
+    cr.line_to(64.0, 64.0);
+    cr.line_to(8.0, 64.0);
+    cr.line_to(8.0, 8.0 + r);
+    cr.arc(8.0 + r, 8.0 + r, r, PI, 1.5 * PI);
+    cr.close_path();
+}
+
+fn set_coral(cr: &cairo::Context, alpha: f64) {
+    cr.set_source_rgba(0.969, 0.431, 0.365, alpha); // #F76E5D
+}
+
+/// Blue iris with a black pupil centred at (x, y), scaled for the pop-in animation.
+fn draw_iris(cr: &cairo::Context, x: f64, y: f64, scale: f64, alpha: f64) {
+    cr.set_source_rgba(0.098, 0.714, 0.961, alpha); // #19B6F5
+    cr.arc(x, y, (IRIS_RADIUS * scale).max(0.1), 0.0, 2.0 * PI);
+    cr.fill().ok();
+    cr.set_source_rgba(0.0, 0.0, 0.0, alpha);
+    cr.arc(x, y, (PUPIL_RADIUS * scale).max(0.1), 0.0, 2.0 * PI);
+    cr.fill().ok();
+}
+
 fn draw_animated_toucan(cr: &cairo::Context, t: f64) {
     // 1. Emerald U-body (drops smoothly from behind the head)
     let p_body = progress(t, 0.14, 0.36);
@@ -220,8 +255,8 @@ fn draw_animated_toucan(cr: &cairo::Context, t: f64) {
         cr.close_path();
         cr.clip();
 
-        // Blazing orange main beak (#FF661A)
-        cr.set_source_rgba(1.0, 0.400, 0.102, alpha);
+        // Coral main beak
+        set_coral(cr, alpha);
         cr.rectangle(64.0, 8.0, 56.0, 56.0);
         cr.fill().ok();
 
@@ -244,7 +279,7 @@ fn draw_animated_toucan(cr: &cairo::Context, t: f64) {
         cr.restore().ok();
     }
 
-    // 4. Electric periwinkle head square (slides & pops in first)
+    // 4. Black head with a rounded top-left corner (slides & pops in first)
     let p_head = progress(t, 0.02, 0.34);
     if p_head > 0.0 {
         let e = ease_out_back(p_head);
@@ -253,8 +288,8 @@ fn draw_animated_toucan(cr: &cairo::Context, t: f64) {
         cr.translate(36.0, 36.0);
         cr.scale(e.max(0.01), e.max(0.01));
         cr.translate(-36.0, -36.0);
-        cr.set_source_rgba(0.490, 0.522, 1.0, alpha); // #7D85FF
-        cr.rectangle(8.0, 8.0, 56.0, 56.0);
+        cr.set_source_rgba(0.0, 0.0, 0.0, alpha);
+        head_path(cr);
         cr.fill().ok();
         cr.restore().ok();
     }
@@ -278,16 +313,13 @@ fn draw_animated_toucan(cr: &cairo::Context, t: f64) {
 
         // White iris
         cr.set_source_rgba(1.0, 1.0, 1.0, ease_out_cubic(p_eye));
-        cr.arc(0.0, 0.0, 20.5, 0.0, 2.0 * PI);
+        cr.arc(0.0, 0.0, SCLERA_RADIUS, 0.0, 2.0 * PI);
         cr.fill().ok();
 
-        // Obsidian pupil (slightly delayed pop)
-        let p_pupil = progress(t, 0.48, 0.26);
-        if p_pupil > 0.0 {
-            let ep = ease_out_back(p_pupil);
-            cr.set_source_rgba(0.078, 0.086, 0.106, ease_out_cubic(p_pupil)); // #14161B
-            cr.arc(0.0, 0.0, (9.0 * ep).max(0.1), 0.0, 2.0 * PI);
-            cr.fill().ok();
+        // Blue iris with black pupil (slightly delayed pop)
+        let p_iris = progress(t, 0.48, 0.26);
+        if p_iris > 0.0 {
+            draw_iris(cr, 0.0, 0.0, ease_out_back(p_iris), ease_out_cubic(p_iris));
         }
         cr.restore().ok();
     }
@@ -297,9 +329,9 @@ fn draw_animated_toucan(cr: &cairo::Context, t: f64) {
 /// subtly and smoothly follows the mouse cursor without ever crowding the edge of the
 /// sclera, and blinks gently when clicked.
 pub fn create_about_toucan(size: i32, dialog: &impl IsA<gtk4::Widget>) -> gtk4::DrawingArea {
-    // Max pupil travel in 128×128 icon coordinates (sclera r=20.5, pupil r=9.0 -> max physical=11.5).
-    // Capping at 4.6 (~40% of available room) keeps the gaze tasteful and never cross-eyed.
-    const MAX_PUPIL_OFFSET: f64 = 4.6;
+    // Max iris travel in 128×128 icon coordinates (sclera r=20.5, iris r=13.7 -> max physical=6.8).
+    // Capping at 3.0 (~45% of available room) keeps a white rim and the gaze tasteful.
+    const MAX_PUPIL_OFFSET: f64 = 3.0;
     const SOFT_RADIUS_PX: f64 = 95.0;
 
     let canvas = gtk4::DrawingArea::builder()
@@ -502,8 +534,8 @@ fn draw_toucan_with_gaze(cr: &cairo::Context, pupil_dx: f64, pupil_dy: f64, blin
     cr.close_path();
     cr.clip();
 
-    // Blazing orange main beak (#FF661A)
-    cr.set_source_rgb(1.0, 0.400, 0.102);
+    // Coral main beak
+    set_coral(cr, 1.0);
     cr.rectangle(64.0, 8.0, 56.0, 56.0);
     cr.fill().ok();
 
@@ -522,9 +554,9 @@ fn draw_toucan_with_gaze(cr: &cairo::Context, pupil_dx: f64, pupil_dy: f64, blin
     cr.fill().ok();
     cr.restore().ok();
 
-    // 4. Electric periwinkle head square (#7D85FF)
-    cr.set_source_rgb(0.490, 0.522, 1.0);
-    cr.rectangle(8.0, 8.0, 56.0, 56.0);
+    // 4. Black head with a rounded top-left corner
+    cr.set_source_rgb(0.0, 0.0, 0.0);
+    head_path(cr);
     cr.fill().ok();
 
     // 5. Centered Bauhaus eye with subtle mouse-tracking pupil & blink
@@ -534,12 +566,10 @@ fn draw_toucan_with_gaze(cr: &cairo::Context, pupil_dx: f64, pupil_dy: f64, blin
 
     // White sclera
     cr.set_source_rgb(1.0, 1.0, 1.0);
-    cr.arc(0.0, 0.0, 20.5, 0.0, 2.0 * PI);
+    cr.arc(0.0, 0.0, SCLERA_RADIUS, 0.0, 2.0 * PI);
     cr.fill().ok();
 
-    // Obsidian pupil (#14161B)
-    cr.set_source_rgb(0.078, 0.086, 0.106);
-    cr.arc(pupil_dx, pupil_dy, 9.0, 0.0, 2.0 * PI);
-    cr.fill().ok();
+    // Blue iris with black pupil, following the cursor
+    draw_iris(cr, pupil_dx, pupil_dy, 1.0, 1.0);
     cr.restore().ok();
 }

@@ -43,32 +43,32 @@
 
   <screenshots>
     <screenshot type="default">
-      <image>https://raw.githubusercontent.com/radomilcz/figment/v0.4.0/data/screenshots/01-toucan.png</image>
+      <image>https://raw.githubusercontent.com/radomilcz/figment/v0.4.1/data/screenshots/01-toucan.png</image>
       <caption>Editing the Figment toucan in Figma, inside Figment</caption>
       <caption xml:lang="cs">Úprava tukana Figmentu ve Figmě, přímo ve Figmentu</caption>
     </screenshot>
     <screenshot>
-      <image>https://raw.githubusercontent.com/radomilcz/figment/v0.4.0/data/screenshots/02-recents.png</image>
+      <image>https://raw.githubusercontent.com/radomilcz/figment/v0.4.1/data/screenshots/02-recents.png</image>
       <caption>Recent Figma files in the Figment window</caption>
       <caption xml:lang="cs">Nedávné soubory Figmy v okně Figmentu</caption>
     </screenshot>
     <screenshot>
-      <image>https://raw.githubusercontent.com/radomilcz/figment/v0.4.0/data/screenshots/03-editor.png</image>
+      <image>https://raw.githubusercontent.com/radomilcz/figment/v0.4.1/data/screenshots/03-editor.png</image>
       <caption>Editing a Figma design in a native GNOME window with tabs</caption>
       <caption xml:lang="cs">Úprava návrhu ve Figmě v nativním okně GNOME s kartami</caption>
     </screenshot>
     <screenshot>
-      <image>https://raw.githubusercontent.com/radomilcz/figment/v0.4.0/data/screenshots/04-local-fonts.png</image>
+      <image>https://raw.githubusercontent.com/radomilcz/figment/v0.4.1/data/screenshots/04-local-fonts.png</image>
       <caption>Local fonts with custom font folders</caption>
       <caption xml:lang="cs">Lokální písma s vlastními složkami</caption>
     </screenshot>
     <screenshot>
-      <image>https://raw.githubusercontent.com/radomilcz/figment/v0.4.0/data/screenshots/05-tab-overview.png</image>
+      <image>https://raw.githubusercontent.com/radomilcz/figment/v0.4.1/data/screenshots/05-tab-overview.png</image>
       <caption>Tab overview of open Figma files</caption>
       <caption xml:lang="cs">Přehled otevřených souborů Figmy</caption>
     </screenshot>
     <screenshot>
-      <image>https://raw.githubusercontent.com/radomilcz/figment/v0.4.0/data/screenshots/06-preferences.png</image>
+      <image>https://raw.githubusercontent.com/radomilcz/figment/v0.4.1/data/screenshots/06-preferences.png</image>
       <caption>Preferences for appearance, behavior and exports</caption>
       <caption xml:lang="cs">Nastavení vzhledu, chování a exportů</caption>
     </screenshot>
@@ -97,6 +97,14 @@
   <content_rating type="oars-1.1" />
 
   <releases>
+    <release version="0.4.1" date="2026-12-15">
+      <description>
+        <ul>
+          <li>New app icon: the toucan gets a black head and a blue eye</li>
+          <li>Cursors on the canvas update right away when you hover handles to resize or rotate, or hold a modifier key; they no longer lag until the mouse moves</li>
+        </ul>
+      </description>
+    </release>
     <release version="0.4.0" date="2026-12-15">
       <description>
         <ul>

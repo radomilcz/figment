@@ -22,6 +22,7 @@ use webkit6::{
 };
 
 mod actions;
+mod cursor_sync;
 mod font_bridge;
 mod preferences;
 mod util;
@@ -157,6 +158,7 @@ impl FigmentWindow {
 
         // TabView, TabBar, TabOverview, TabButton
         let tab_view = adw::TabView::new();
+        cursor_sync::install(&user_content_manager, &tab_view);
 
         // Tab right-click context menu
         let tab_menu = gio::Menu::new();

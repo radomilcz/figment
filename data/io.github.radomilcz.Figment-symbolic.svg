@@ -1,7 +1,8 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 16 16">
   <g fill="#241f31">
-    <!-- Head square (6x6) with centered cutout eye -->
-    <path fill-rule="evenodd" d="M 2 2 H 8 V 8 H 2 Z M 5 3.3 A 1.7 1.7 0 1 0 5 6.7 A 1.7 1.7 0 1 0 5 3.3 Z"/>
+    <!-- Head (6x6, top-left corner rounded) with a cutout eye and a pupil inside it -->
+    <path fill-rule="evenodd" d="M 8 2 V 8 H 2 V 5 A 3 3 0 0 1 5 2 Z M 5 3.2 A 1.8 1.8 0 1 0 5 6.8 A 1.8 1.8 0 1 0 5 3.2 Z"/>
+    <circle cx="5" cy="5" r="0.8"/>
     <!-- Upper beak: exact 6x6 quarter-circle matching head width -->
     <path d="M 8 2 A 6 6 0 0 1 14 8 H 8 Z"/>
     <!-- Body: clean U-shape (6x6) -->
