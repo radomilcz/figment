@@ -678,12 +678,13 @@ impl FigmentWindow {
 
         enum ScanEvent {
             Progress(usize, usize),
-            Done(usize, usize),
+            Done(usize, usize, bool),
         }
 
         let custom_dirs = self.app_config.borrow().custom_font_dirs.clone();
         let catalog = self.catalog.clone();
         let flag = self.is_scanning_fonts.clone();
+        let this = self.clone();
         let (tx, rx) = std::sync::mpsc::channel::<ScanEvent>();
 
         thread::spawn(move || {
@@ -694,12 +695,19 @@ impl FigmentWindow {
                     let _ = tx.send(ScanEvent::Progress(done, total));
                 }
             });
+            let mut fresh = fresh;
             let families = fresh.family_count();
             let faces = fresh.total_faces;
+            let now = std::time::SystemTime::now()
+                .duration_since(std::time::UNIX_EPOCH)
+                .map(|d| d.as_secs())
+                .unwrap_or(0);
+            let mut changed = false;
             if let Ok(mut guard) = catalog.write() {
+                changed = fresh.track_changes_from(&guard, now);
                 *guard = fresh;
             }
-            let _ = tx.send(ScanEvent::Done(families, faces));
+            let _ = tx.send(ScanEvent::Done(families, faces, changed));
         });
 
         let mut on_done = Some(on_done);
@@ -708,12 +716,17 @@ impl FigmentWindow {
             while let Ok(ev) = rx.try_recv() {
                 match ev {
                     ScanEvent::Progress(done, total) => on_progress(done, total),
-                    ScanEvent::Done(families, faces) => finished = Some((families, faces)),
+                    ScanEvent::Done(families, faces, changed) => {
+                        finished = Some((families, faces, changed))
+                    }
                 }
             }
 
-            if let Some((families, faces)) = finished {
+            if let Some((families, faces, changed)) = finished {
                 flag.set(false);
+                if changed {
+                    this.announce_font_changes(families, faces);
+                }
                 if let Some(cb) = on_done.take() {
                     cb(families, faces);
                 }
@@ -795,31 +808,28 @@ impl FigmentWindow {
                 changed = true;
             }
             if changed && !this.is_scanning_fonts.get() {
-                let this_done = this.clone();
-                this.run_font_rescan(
-                    |_, _| {},
-                    move |families, faces| {
-                        eprintln!(
-                            "Figment: font folders changed, rescanned {families} families ({faces} faces)"
-                        );
-                        let toast = adw::Toast::builder()
-                            .title(tr_f(
-                                "Font changes detected ({families} families, {faces} faces)",
-                                &[
-                                    ("families", families.to_string()),
-                                    ("faces", faces.to_string()),
-                                ],
-                            ))
-                            .button_label(tr("Reload Tab"))
-                            .action_name("win.reload-tab")
-                            .timeout(6)
-                            .build();
-                        this_done.toast_overlay.add_toast(toast);
-                    },
-                );
+                this.run_font_rescan(|_, _| {}, |_, _| {});
             }
             glib::ControlFlow::Continue
         });
+    }
+
+    /// Open Figma tabs keep the font list they loaded with, so offer a reload after any change.
+    fn announce_font_changes(&self, families: usize, faces: usize) {
+        eprintln!("Figment: local fonts changed, now {families} families ({faces} faces)");
+        let toast = adw::Toast::builder()
+            .title(tr_f(
+                "Font changes detected ({families} families, {faces} faces)",
+                &[
+                    ("families", families.to_string()),
+                    ("faces", faces.to_string()),
+                ],
+            ))
+            .button_label(tr("Reload Tab"))
+            .action_name("win.reload-tab")
+            .timeout(10)
+            .build();
+        self.toast_overlay.add_toast(toast);
     }
 
     fn context_or_selected_page(&self) -> Option<adw::TabPage> {

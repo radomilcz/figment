@@ -51,6 +51,10 @@ pub struct FontCatalog {
     pub allowed_paths: HashSet<PathBuf>,
     pub total_faces: usize,
     pub default_dirs: Vec<PathBuf>,
+    /// Unix time of the last rescan that found added or removed font files.
+    pub modified_at: Option<u64>,
+    /// Font files added since Figment started; Figma uses these to announce new fonts.
+    pub modified_fonts: BTreeMap<String, Vec<FigmaFontFace>>,
 }
 
 pub type SharedFontCatalog = Arc<RwLock<FontCatalog>>;
@@ -113,14 +117,40 @@ impl FontCatalog {
             allowed_paths,
             total_faces,
             default_dirs,
+            modified_at: None,
+            modified_fonts: BTreeMap::new(),
         }
+    }
+
+    /// Carries change tracking over from the previous catalog after a rescan.
+    /// Returns `true` when font files were added or removed.
+    pub fn track_changes_from(&mut self, previous: &FontCatalog, now: u64) -> bool {
+        let mut modified: BTreeMap<String, Vec<FigmaFontFace>> = previous
+            .modified_fonts
+            .keys()
+            .filter_map(|path| Some((path.clone(), self.files.get(path)?.clone())))
+            .collect();
+        let mut changed = previous.files.keys().any(|p| !self.files.contains_key(p));
+        for (path, faces) in &self.files {
+            if !previous.files.contains_key(path) {
+                modified.insert(path.clone(), faces.clone());
+                changed = true;
+            }
+        }
+        self.modified_fonts = modified;
+        self.modified_at = if changed {
+            Some(now)
+        } else {
+            previous.modified_at
+        };
+        changed
     }
 
     pub fn to_response(&self) -> FontFilesResponse {
         FontFilesResponse {
             font_files: self.files.clone(),
-            modified_at: None,
-            modified_fonts: None,
+            modified_at: self.modified_at,
+            modified_fonts: (!self.modified_fonts.is_empty()).then(|| self.modified_fonts.clone()),
             package: AGENT_PACKAGE.to_string(),
             version: AGENT_VERSION,
         }
@@ -437,5 +467,55 @@ mod tests {
         assert!(cat.total_faces > 0, "expected local fonts on Fedora");
         assert!(!cat.files.is_empty());
         assert_eq!(cat.files.len(), cat.allowed_paths.len());
+    }
+
+    fn face(family: &str) -> FigmaFontFace {
+        FigmaFontFace {
+            family: family.into(),
+            style: "Regular".into(),
+            postscript: format!("{family}-Regular"),
+            weight: 400,
+            stretch: 5,
+            italic: false,
+            variation_axes: None,
+            modified_at: 0,
+            user_installed: true,
+        }
+    }
+
+    fn catalog_with(paths: &[&str]) -> FontCatalog {
+        FontCatalog {
+            files: paths
+                .iter()
+                .map(|p| (p.to_string(), vec![face(p)]))
+                .collect(),
+            ..Default::default()
+        }
+    }
+
+    #[test]
+    fn tracks_added_and_removed_fonts() {
+        let first = catalog_with(&["/a.ttf"]);
+
+        let mut same = catalog_with(&["/a.ttf"]);
+        assert!(!same.track_changes_from(&first, 100));
+        assert_eq!(same.to_response().modified_at, None);
+
+        let mut added = catalog_with(&["/a.ttf", "/b.ttf"]);
+        assert!(added.track_changes_from(&same, 200));
+        let resp = added.to_response();
+        assert_eq!(resp.modified_at, Some(200));
+        let modified = resp.modified_fonts.unwrap();
+        assert_eq!(modified.keys().collect::<Vec<_>>(), ["/b.ttf"]);
+
+        // A later unrelated change keeps earlier additions and bumps the timestamp.
+        let mut removed_a = catalog_with(&["/b.ttf"]);
+        assert!(removed_a.track_changes_from(&added, 300));
+        assert_eq!(removed_a.modified_at, Some(300));
+        assert!(removed_a.modified_fonts.contains_key("/b.ttf"));
+
+        let mut unchanged = catalog_with(&["/b.ttf"]);
+        assert!(!unchanged.track_changes_from(&removed_a, 400));
+        assert_eq!(unchanged.modified_at, Some(300));
     }
 }
