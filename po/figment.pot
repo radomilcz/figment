@@ -298,3 +298,30 @@ msgstr ""
 
 msgid "Exit Fullscreen (F11)"
 msgstr ""
+
+msgid "New FigJam Board"
+msgstr ""
+
+msgid "New Slide Deck"
+msgstr ""
+
+msgid "Open Copied Link"
+msgstr ""
+
+msgid "Open copied Figma link?"
+msgstr ""
+
+msgid "Open"
+msgstr ""
+
+msgid "No Figma link in the clipboard"
+msgstr ""
+
+msgid "Reset Zoom (Ctrl+0)"
+msgstr ""
+
+msgid "Zoom In (Ctrl++)"
+msgstr ""
+
+msgid "Zoom Out (Ctrl+-)"
+msgstr ""

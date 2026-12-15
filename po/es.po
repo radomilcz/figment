@@ -301,3 +301,30 @@ msgstr "Tipografías"
 
 msgid "Exit Fullscreen (F11)"
 msgstr "Salir de pantalla completa (F11)"
+
+msgid "New FigJam Board"
+msgstr "Nuevo tablero de FigJam"
+
+msgid "New Slide Deck"
+msgstr "Nueva presentación de Slides"
+
+msgid "Open Copied Link"
+msgstr "Abrir enlace copiado"
+
+msgid "Open copied Figma link?"
+msgstr "¿Abrir el enlace de Figma copiado?"
+
+msgid "Open"
+msgstr "Abrir"
+
+msgid "No Figma link in the clipboard"
+msgstr "No hay ningún enlace de Figma en el portapapeles"
+
+msgid "Reset Zoom (Ctrl+0)"
+msgstr "Tamaño original (Ctrl+0)"
+
+msgid "Zoom In (Ctrl++)"
+msgstr "Acercar (Ctrl++)"
+
+msgid "Zoom Out (Ctrl+-)"
+msgstr "Alejar (Ctrl+-)"

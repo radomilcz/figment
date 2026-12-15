@@ -45,6 +45,41 @@ impl FigmentWindow {
             win.add_action(&act);
         }
 
+        // New FigJam board / Slides deck in a new tab
+        for (name, url) in [
+            ("new-figjam", NEW_FIGJAM_URL),
+            ("new-slides", NEW_SLIDES_URL),
+        ] {
+            let this = self.clone();
+            let act = gio::SimpleAction::new(name, None);
+            act.connect_activate(move |_, _| {
+                this.open_tab(url, true);
+            });
+            win.add_action(&act);
+        }
+
+        // Open a Figma link from the clipboard
+        {
+            let this = self.clone();
+            let act = gio::SimpleAction::new("open-copied-link", None);
+            act.connect_activate(move |_, _| this.open_copied_link());
+            win.add_action(&act);
+        }
+
+        // Open a given Figma link (used by the clipboard toast)
+        {
+            let this = self.clone();
+            let act = gio::SimpleAction::new("open-link", Some(glib::VariantTy::STRING));
+            act.connect_activate(move |_, param| {
+                if let Some(url) = param.and_then(|p| p.get::<String>())
+                    && is_figma_url(&url)
+                {
+                    this.open_tab(&url, true);
+                }
+            });
+            win.add_action(&act);
+        }
+
         // Close current tab
         {
             let this = self.clone();

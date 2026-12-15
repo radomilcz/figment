@@ -301,3 +301,30 @@ msgstr "Caratteri"
 
 msgid "Exit Fullscreen (F11)"
 msgstr "Esci da schermo intero (F11)"
+
+msgid "New FigJam Board"
+msgstr "Nuova lavagna FigJam"
+
+msgid "New Slide Deck"
+msgstr "Nuova presentazione Slides"
+
+msgid "Open Copied Link"
+msgstr "Apri link copiato"
+
+msgid "Open copied Figma link?"
+msgstr "Aprire il link Figma copiato?"
+
+msgid "Open"
+msgstr "Apri"
+
+msgid "No Figma link in the clipboard"
+msgstr "Nessun link Figma negli appunti"
+
+msgid "Reset Zoom (Ctrl+0)"
+msgstr "Dimensione originale (Ctrl+0)"
+
+msgid "Zoom In (Ctrl++)"
+msgstr "Ingrandisci (Ctrl++)"
+
+msgid "Zoom Out (Ctrl+-)"
+msgstr "Riduci (Ctrl+-)"

@@ -301,3 +301,30 @@ msgstr "Czcionki"
 
 msgid "Exit Fullscreen (F11)"
 msgstr "Opuść pełny ekran (F11)"
+
+msgid "New FigJam Board"
+msgstr "Nowa tablica FigJam"
+
+msgid "New Slide Deck"
+msgstr "Nowa prezentacja Slides"
+
+msgid "Open Copied Link"
+msgstr "Otwórz skopiowany link"
+
+msgid "Open copied Figma link?"
+msgstr "Otworzyć skopiowany link do Figmy?"
+
+msgid "Open"
+msgstr "Otwórz"
+
+msgid "No Figma link in the clipboard"
+msgstr "W schowku nie ma linku do Figmy"
+
+msgid "Reset Zoom (Ctrl+0)"
+msgstr "Rozmiar oryginalny (Ctrl+0)"
+
+msgid "Zoom In (Ctrl++)"
+msgstr "Powiększ (Ctrl++)"
+
+msgid "Zoom Out (Ctrl+-)"
+msgstr "Pomniejsz (Ctrl+-)"

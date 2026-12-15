@@ -301,3 +301,30 @@ msgstr "Шрифти"
 
 msgid "Exit Fullscreen (F11)"
 msgstr "Вийти з повноекранного режиму (F11)"
+
+msgid "New FigJam Board"
+msgstr "Нова дошка FigJam"
+
+msgid "New Slide Deck"
+msgstr "Нова презентація Slides"
+
+msgid "Open Copied Link"
+msgstr "Відкрити скопійоване посилання"
+
+msgid "Open copied Figma link?"
+msgstr "Відкрити скопійоване посилання Figma?"
+
+msgid "Open"
+msgstr "Відкрити"
+
+msgid "No Figma link in the clipboard"
+msgstr "У буфері обміну немає посилання Figma"
+
+msgid "Reset Zoom (Ctrl+0)"
+msgstr "Початковий масштаб (Ctrl+0)"
+
+msgid "Zoom In (Ctrl++)"
+msgstr "Збільшити (Ctrl++)"
+
+msgid "Zoom Out (Ctrl+-)"
+msgstr "Зменшити (Ctrl+-)"

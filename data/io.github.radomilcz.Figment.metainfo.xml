@@ -6,7 +6,7 @@
 
   <name>Figment</name>
   <summary>Native GNOME client for Figma with tabs and local fonts</summary>
-  <summary xml:lang="cs">Nativní GNOME klient pro Figmu se záložkami a lokálními písmy</summary>
+  <summary xml:lang="cs">Nativní GNOME klient pro Figmu s kartami a lokálními písmy</summary>
 
   <developer id="io.github.radomilcz">
     <name>Radomil Martinec</name>
@@ -21,11 +21,11 @@
     <p xml:lang="cs">
       Figment je lehký nativní GNOME klient pro Figmu postavený v jazyce Rust na GTK4,
       libadwaita a WebKitGTK. Přináší podporu lokálních linuxových písem, integrované
-      záložky a napojení na pracovní prostředí bez režie Electronu.
+      karty a napojení na pracovní prostředí bez režie Electronu.
     </p>
     <ul>
       <li>Compact unified GNOME header bar with integrated tabs, pinning, and Tab Overview</li>
-      <li xml:lang="cs">Kompaktní hlavička GNOME s integrovanými záložkami, připínáním a přehledem karet</li>
+      <li xml:lang="cs">Kompaktní hlavička GNOME s integrovanými kartami, připínáním a přehledem karet</li>
       <li>Built-in local font server with live directory watching and custom font folders</li>
       <li xml:lang="cs">Vestavěný lokální server písem s automatickým sledováním složek a vlastními adresáři</li>
       <li>Searchable local font browser right inside the app</li>
@@ -43,32 +43,32 @@
 
   <screenshots>
     <screenshot type="default">
-      <image>https://raw.githubusercontent.com/radomilcz/figment/v0.3.3/data/screenshots/01-toucan.png</image>
+      <image>https://raw.githubusercontent.com/radomilcz/figment/v0.4.0/data/screenshots/01-toucan.png</image>
       <caption>Editing the Figment toucan in Figma, inside Figment</caption>
       <caption xml:lang="cs">Úprava tukana Figmentu ve Figmě, přímo ve Figmentu</caption>
     </screenshot>
     <screenshot>
-      <image>https://raw.githubusercontent.com/radomilcz/figment/v0.3.3/data/screenshots/02-recents.png</image>
+      <image>https://raw.githubusercontent.com/radomilcz/figment/v0.4.0/data/screenshots/02-recents.png</image>
       <caption>Recent Figma files in the Figment window</caption>
       <caption xml:lang="cs">Nedávné soubory Figmy v okně Figmentu</caption>
     </screenshot>
     <screenshot>
-      <image>https://raw.githubusercontent.com/radomilcz/figment/v0.3.3/data/screenshots/03-editor.png</image>
+      <image>https://raw.githubusercontent.com/radomilcz/figment/v0.4.0/data/screenshots/03-editor.png</image>
       <caption>Editing a Figma design in a native GNOME window with tabs</caption>
-      <caption xml:lang="cs">Úprava návrhu ve Figmě v nativním okně GNOME se záložkami</caption>
+      <caption xml:lang="cs">Úprava návrhu ve Figmě v nativním okně GNOME s kartami</caption>
     </screenshot>
     <screenshot>
-      <image>https://raw.githubusercontent.com/radomilcz/figment/v0.3.3/data/screenshots/04-local-fonts.png</image>
+      <image>https://raw.githubusercontent.com/radomilcz/figment/v0.4.0/data/screenshots/04-local-fonts.png</image>
       <caption>Local fonts with custom font folders</caption>
       <caption xml:lang="cs">Lokální písma s vlastními složkami</caption>
     </screenshot>
     <screenshot>
-      <image>https://raw.githubusercontent.com/radomilcz/figment/v0.3.3/data/screenshots/05-tab-overview.png</image>
+      <image>https://raw.githubusercontent.com/radomilcz/figment/v0.4.0/data/screenshots/05-tab-overview.png</image>
       <caption>Tab overview of open Figma files</caption>
       <caption xml:lang="cs">Přehled otevřených souborů Figmy</caption>
     </screenshot>
     <screenshot>
-      <image>https://raw.githubusercontent.com/radomilcz/figment/v0.3.3/data/screenshots/06-preferences.png</image>
+      <image>https://raw.githubusercontent.com/radomilcz/figment/v0.4.0/data/screenshots/06-preferences.png</image>
       <caption>Preferences for appearance, behavior and exports</caption>
       <caption xml:lang="cs">Nastavení vzhledu, chování a exportů</caption>
     </screenshot>
@@ -97,6 +97,16 @@
   <content_rating type="oars-1.1" />
 
   <releases>
+    <release version="0.4.0" date="2026-12-15">
+      <description>
+        <ul>
+          <li>New FigJam board and Slides deck from the main menu</li>
+          <li>Coming back with a Figma link in the clipboard offers to open it; Open Copied Link is in the main menu</li>
+          <li>Shorter main menu with a compact zoom row</li>
+          <li>Czech translation uses “karta” for tabs, like GNOME</li>
+        </ul>
+      </description>
+    </release>
     <release version="0.3.3" date="2026-12-15">
       <description>
         <ul>

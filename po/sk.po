@@ -301,3 +301,30 @@ msgstr "Písma"
 
 msgid "Exit Fullscreen (F11)"
 msgstr "Ukončiť celú obrazovku (F11)"
+
+msgid "New FigJam Board"
+msgstr "Nový FigJam board"
+
+msgid "New Slide Deck"
+msgstr "Nová prezentácia Slides"
+
+msgid "Open Copied Link"
+msgstr "Otvoriť skopírovaný odkaz"
+
+msgid "Open copied Figma link?"
+msgstr "Otvoriť skopírovaný odkaz na Figmu?"
+
+msgid "Open"
+msgstr "Otvoriť"
+
+msgid "No Figma link in the clipboard"
+msgstr "V schránke nie je odkaz na Figmu"
+
+msgid "Reset Zoom (Ctrl+0)"
+msgstr "Pôvodná veľkosť (Ctrl+0)"
+
+msgid "Zoom In (Ctrl++)"
+msgstr "Priblížiť (Ctrl++)"
+
+msgid "Zoom Out (Ctrl+-)"
+msgstr "Oddialiť (Ctrl+-)"

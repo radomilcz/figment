@@ -47,7 +47,7 @@ msgid "Figma Home"
 msgstr "Domů – Soubory Figma"
 
 msgid "New Tab (Ctrl+T)"
-msgstr "Nová záložka (Ctrl+T)"
+msgstr "Nová karta (Ctrl+T)"
 
 msgid "New Design File (Ctrl+N)"
 msgstr "Nový soubor Design (Ctrl+N)"
@@ -59,7 +59,7 @@ msgid "Tab Overview (Ctrl+Shift+O)"
 msgstr "Přehled záložek (Ctrl+Shift+O)"
 
 msgid "New Tab"
-msgstr "Nová záložka"
+msgstr "Nová karta"
 
 msgid "Close Tab"
 msgstr "Zavřít kartu"
@@ -169,7 +169,7 @@ msgid "Custom Folders"
 msgstr "Vlastní složky"
 
 msgid "Additional directories scanned for local fonts. Reload the Figma tab after making changes."
-msgstr "Další složky, ze kterých Figment načítá písma. Po úpravách obnovte záložku Figmy."
+msgstr "Další složky, ze kterých Figment načítá písma. Po úpravách obnovte kartu Figmy."
 
 msgid "Add Folder…"
 msgstr "Přidat složku…"
@@ -214,7 +214,7 @@ msgid "Try a different search query."
 msgstr "Zkuste jiný výraz."
 
 msgid "Native GNOME (GTK4 + libadwaita + WebKitGTK) wrapper for Figma with tabs and built-in local font support."
-msgstr "Nativní GNOME (GTK4 + libadwaita + WebKitGTK) obal pro Figmu se záložkami a vestavěnou podporou lokálních písem."
+msgstr "Nativní GNOME (GTK4 + libadwaita + WebKitGTK) obal pro Figmu s kartami a vestavěnou podporou lokálních písem."
 
 msgid "Preferences"
 msgstr "Předvolby"
@@ -302,3 +302,30 @@ msgstr "Písma"
 
 msgid "Exit Fullscreen (F11)"
 msgstr "Ukončit celou obrazovku (F11)"
+
+msgid "New FigJam Board"
+msgstr "Nový FigJam board"
+
+msgid "New Slide Deck"
+msgstr "Nová prezentace Slides"
+
+msgid "Open Copied Link"
+msgstr "Otevřít zkopírovaný odkaz"
+
+msgid "Open copied Figma link?"
+msgstr "Otevřít zkopírovaný odkaz na Figmu?"
+
+msgid "Open"
+msgstr "Otevřít"
+
+msgid "No Figma link in the clipboard"
+msgstr "Ve schránce není odkaz na Figmu"
+
+msgid "Reset Zoom (Ctrl+0)"
+msgstr "Původní velikost (Ctrl+0)"
+
+msgid "Zoom In (Ctrl++)"
+msgstr "Zvětšit (Ctrl++)"
+
+msgid "Zoom Out (Ctrl+-)"
+msgstr "Zmenšit (Ctrl+-)"

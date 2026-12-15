@@ -301,3 +301,30 @@ msgstr "Fontes"
 
 msgid "Exit Fullscreen (F11)"
 msgstr "Sair da tela cheia (F11)"
+
+msgid "New FigJam Board"
+msgstr "Novo quadro do FigJam"
+
+msgid "New Slide Deck"
+msgstr "Nova apresentação do Slides"
+
+msgid "Open Copied Link"
+msgstr "Abrir link copiado"
+
+msgid "Open copied Figma link?"
+msgstr "Abrir o link do Figma copiado?"
+
+msgid "Open"
+msgstr "Abrir"
+
+msgid "No Figma link in the clipboard"
+msgstr "Nenhum link do Figma na área de transferência"
+
+msgid "Reset Zoom (Ctrl+0)"
+msgstr "Tamanho original (Ctrl+0)"
+
+msgid "Zoom In (Ctrl++)"
+msgstr "Aumentar zoom (Ctrl++)"
+
+msgid "Zoom Out (Ctrl+-)"
+msgstr "Diminuir zoom (Ctrl+-)"

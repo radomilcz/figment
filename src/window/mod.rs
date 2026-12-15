@@ -2,7 +2,8 @@ use crate::font_server::{FontServerStatus, PRIMARY_PORT};
 use crate::fonts::{FontCatalog, SharedFontCatalog};
 use crate::i18n::{AVAILABLE_LANGUAGES, original_language_env, tr, tr_f};
 use crate::session::{
-    AppConfig, DEFAULT_FIGMA_URL, NEW_DESIGN_URL, SessionState, app_cache_dir, app_data_dir,
+    AppConfig, DEFAULT_FIGMA_URL, NEW_DESIGN_URL, NEW_FIGJAM_URL, NEW_SLIDES_URL, SessionState,
+    app_cache_dir, app_data_dir,
 };
 use crate::splash::{SplashOverlay, create_about_toucan};
 use crate::watcher::FontWatcher;
@@ -27,7 +28,10 @@ mod preferences;
 mod util;
 
 use preferences::apply_color_scheme;
-use util::{clean_figma_title, is_auth_url, is_figma_url, sanitize_filename, unique_destination};
+use util::{
+    clean_figma_title, figma_file_key, figma_link_from_text, is_auth_url, is_figma_url,
+    sanitize_filename, unique_destination,
+};
 
 /// Mimics Chrome on Linux so Figma:
 /// 1. Queries the local font helper on http://127.0.0.1:44950 (Figma only uses that origin
@@ -60,6 +64,9 @@ pub struct FigmentWindow {
     context_tab_page: Rc<RefCell<Option<adw::TabPage>>>,
     splash: Option<Rc<SplashOverlay>>,
     last_download_dir: Rc<RefCell<Option<PathBuf>>>,
+    /// Last clipboard link offered in a toast, so the same link is not offered twice.
+    offered_link: Rc<RefCell<Option<String>>>,
+    zoom_reset_btn: gtk4::Button,
 }
 
 impl FigmentWindow {
@@ -181,19 +188,22 @@ impl FigmentWindow {
 
         // Primary menu (GNOME HIG layout)
         let menu = gio::Menu::new();
-        let sec_tabs = gio::Menu::new();
-        sec_tabs.append(Some(&tr("New Design File")), Some("win.new-design"));
-        sec_tabs.append(Some(&tr("New Tab")), Some("win.new-tab"));
-        sec_tabs.append(Some(&tr("Tab Overview")), Some("win.tab-overview"));
-        sec_tabs.append(Some(&tr("Fullscreen")), Some("win.toggle-fullscreen"));
-        menu.append_section(None, &sec_tabs);
+        let sec_new = gio::Menu::new();
+        sec_new.append(Some(&tr("New Design File")), Some("win.new-design"));
+        sec_new.append(Some(&tr("New FigJam Board")), Some("win.new-figjam"));
+        sec_new.append(Some(&tr("New Slide Deck")), Some("win.new-slides"));
+        menu.append_section(None, &sec_new);
 
-        let sec_tools = gio::Menu::new();
-        sec_tools.append(Some(&tr("Zoom In")), Some("win.zoom-in"));
-        sec_tools.append(Some(&tr("Zoom Out")), Some("win.zoom-out"));
-        sec_tools.append(Some(&tr("Reset Zoom")), Some("win.zoom-reset"));
-        sec_tools.append(Some(&tr("Reload Local Fonts")), Some("win.reload-fonts"));
-        menu.append_section(None, &sec_tools);
+        let sec_open = gio::Menu::new();
+        sec_open.append(Some(&tr("Open Copied Link")), Some("win.open-copied-link"));
+        menu.append_section(None, &sec_open);
+
+        // Zoom as one compact row, like GNOME Text Editor
+        let sec_zoom = gio::Menu::new();
+        let zoom_item = gio::MenuItem::new(None, None);
+        zoom_item.set_attribute_value("custom", Some(&"zoom".to_variant()));
+        sec_zoom.append_item(&zoom_item);
+        menu.append_section(None, &sec_zoom);
 
         let sec_about = gio::Menu::new();
         sec_about.append(Some(&tr("Preferences")), Some("win.show-preferences"));
@@ -207,6 +217,35 @@ impl FigmentWindow {
             .menu_model(&menu)
             .primary(true)
             .build();
+
+        let zoom_reset_btn = gtk4::Button::builder()
+            .label("100%")
+            .tooltip_text(tr("Reset Zoom (Ctrl+0)"))
+            .action_name("win.zoom-reset")
+            .hexpand(true)
+            .css_classes(["flat", "numeric"])
+            .build();
+        let zoom_box = gtk4::Box::new(gtk4::Orientation::Horizontal, 0);
+        zoom_box.append(
+            &gtk4::Button::builder()
+                .icon_name("zoom-out-symbolic")
+                .tooltip_text(tr("Zoom Out (Ctrl+-)"))
+                .action_name("win.zoom-out")
+                .css_classes(["flat", "circular"])
+                .build(),
+        );
+        zoom_box.append(&zoom_reset_btn);
+        zoom_box.append(
+            &gtk4::Button::builder()
+                .icon_name("zoom-in-symbolic")
+                .tooltip_text(tr("Zoom In (Ctrl++)"))
+                .action_name("win.zoom-in")
+                .css_classes(["flat", "circular"])
+                .build(),
+        );
+        if let Some(popover) = menu_btn.popover().and_downcast::<gtk4::PopoverMenu>() {
+            popover.add_child(&zoom_box, "zoom");
+        }
 
         let unfullscreen_btn = gtk4::Button::builder()
             .icon_name("view-restore-symbolic")
@@ -397,6 +436,8 @@ impl FigmentWindow {
             context_tab_page: Rc::new(RefCell::new(None)),
             splash,
             last_download_dir: Rc::new(RefCell::new(None)),
+            offered_link: Rc::new(RefCell::new(None)),
+            zoom_reset_btn,
         };
 
         this.setup_actions();
@@ -519,6 +560,9 @@ impl FigmentWindow {
             this_uri.update_nav_sensitivity();
         });
 
+        let this_zoom = self.clone();
+        web_view.connect_zoom_level_notify(move |_| this_zoom.update_zoom_label());
+
         // Handle target="_blank" and window.open() (OAuth popups, new Figma files, external links)
         web_view.connect_create(move |parent_wv, nav_action: &NavigationAction| {
             let action = nav_action.clone();
@@ -631,6 +675,14 @@ impl FigmentWindow {
     }
 
     fn setup_signals(&self) {
+        // Coming back to Figment with a Figma link in the clipboard: offer to open it
+        let this_focus = self.clone();
+        self.window.connect_is_active_notify(move |win| {
+            if win.is_active() {
+                this_focus.offer_clipboard_link();
+            }
+        });
+
         // Update window title & nav buttons on tab switch
         let this_sel = self.clone();
         self.tab_view.connect_selected_page_notify(move |tv| {
@@ -647,6 +699,7 @@ impl FigmentWindow {
                 this_sel.window.set_title(Some("Figment"));
             }
             this_sel.update_nav_sensitivity();
+            this_sel.update_zoom_label();
         });
 
         // Open overview "+" new tab
@@ -876,6 +929,84 @@ impl FigmentWindow {
             self.back_btn.set_sensitive(false);
             self.forward_btn.set_sensitive(false);
         }
+    }
+
+    /// Reads the clipboard and hands a single Figma file link to `then`, if there is one.
+    fn with_clipboard_link(&self, then: impl FnOnce(Option<String>) + 'static) {
+        let Some(display) = gdk::Display::default() else {
+            then(None);
+            return;
+        };
+        display
+            .clipboard()
+            .read_text_async(None::<&gio::Cancellable>, move |res| {
+                let link = res
+                    .ok()
+                    .flatten()
+                    .and_then(|text| figma_link_from_text(&text));
+                then(link);
+            });
+    }
+
+    fn is_file_open(&self, key: &str) -> bool {
+        (0..self.tab_view.n_pages()).any(|i| {
+            self.tab_view
+                .nth_page(i)
+                .child()
+                .downcast::<WebView>()
+                .ok()
+                .and_then(|wv| wv.uri())
+                .and_then(|uri| figma_file_key(&uri))
+                .is_some_and(|k| k == key)
+        })
+    }
+
+    fn offer_clipboard_link(&self) {
+        let Some(display) = gdk::Display::default() else {
+            return;
+        };
+        // Links copied inside Figment (Copy Link, Figma's own copy) are not worth offering.
+        if display.clipboard().is_local() {
+            return;
+        }
+        let this = self.clone();
+        self.with_clipboard_link(move |link| {
+            let Some(link) = link else {
+                return;
+            };
+            if this.offered_link.borrow().as_deref() == Some(link.as_str()) {
+                return;
+            }
+            this.offered_link.replace(Some(link.clone()));
+            if figma_file_key(&link).is_some_and(|key| this.is_file_open(&key)) {
+                return;
+            }
+            let toast = adw::Toast::builder()
+                .title(tr("Open copied Figma link?"))
+                .button_label(tr("Open"))
+                .action_name("win.open-link")
+                .action_target(&link.to_variant())
+                .timeout(8)
+                .build();
+            this.toast_overlay.add_toast(toast);
+        });
+    }
+
+    fn open_copied_link(&self) {
+        let this = self.clone();
+        self.with_clipboard_link(move |link| match link {
+            Some(link) => {
+                this.offered_link.replace(Some(link.clone()));
+                this.open_tab(&link, true);
+            }
+            None => this.show_toast(&tr("No Figma link in the clipboard")),
+        });
+    }
+
+    fn update_zoom_label(&self) {
+        let level = self.active_webview().map_or(1.0, |wv| wv.zoom_level());
+        self.zoom_reset_btn
+            .set_label(&format!("{:.0}%", level * 100.0));
     }
 
     fn show_toast(&self, text: &str) {

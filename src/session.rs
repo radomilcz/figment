@@ -4,6 +4,8 @@ use std::path::PathBuf;
 
 pub const DEFAULT_FIGMA_URL: &str = "https://www.figma.com/files/recents-and-sharing";
 pub const NEW_DESIGN_URL: &str = "https://www.figma.com/design/new";
+pub const NEW_FIGJAM_URL: &str = "https://www.figma.com/board/new";
+pub const NEW_SLIDES_URL: &str = "https://www.figma.com/slides/new";
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct SessionState {

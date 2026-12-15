@@ -29,6 +29,39 @@ pub(super) fn is_figma_url(raw: &str) -> bool {
     host == "figma.com" || host.ends_with(".figma.com")
 }
 
+/// Path prefixes of Figma pages that point at a single file.
+const FIGMA_FILE_KINDS: [&str; 7] = ["design", "file", "board", "slides", "proto", "deck", "make"];
+
+/// Returns the link if `text` is exactly one https Figma file link (as copied from Slack, mail, …).
+pub(super) fn figma_link_from_text(text: &str) -> Option<String> {
+    let trimmed = text.trim();
+    if trimmed.contains(char::is_whitespace) {
+        return None;
+    }
+    let parsed = Url::parse(trimmed).ok()?;
+    if parsed.scheme() != "https" || !is_figma_url(trimmed) {
+        return None;
+    }
+    figma_file_key(trimmed)?;
+    Some(parsed.to_string())
+}
+
+/// The file key of a Figma file link, e.g. `abc123` in `/design/abc123/Name`.
+pub(super) fn figma_file_key(raw: &str) -> Option<String> {
+    let parsed = Url::parse(raw).ok()?;
+    if !is_figma_url(raw) {
+        return None;
+    }
+    let mut segments = parsed.path_segments()?;
+    let kind = segments.next()?;
+    let key = segments.next()?;
+    if FIGMA_FILE_KINDS.contains(&kind) && !key.is_empty() && key != "new" {
+        Some(key.to_string())
+    } else {
+        None
+    }
+}
+
 pub(super) fn is_auth_url(raw: &str) -> bool {
     let Ok(parsed) = Url::parse(raw) else {
         return false;
@@ -114,6 +147,35 @@ mod tests {
         assert!(!is_figma_url("https://figma.com.evil.example/"));
         assert!(!is_figma_url("https://notfigma.com/"));
         assert!(!is_figma_url("not a url"));
+    }
+
+    #[test]
+    fn accepts_only_single_figma_file_links() {
+        let link = "https://www.figma.com/design/AbC123/Brand?node-id=1-2";
+        assert_eq!(
+            figma_link_from_text(&format!("  {link}\n")).as_deref(),
+            Some(link)
+        );
+        assert!(figma_link_from_text("https://www.figma.com/board/XyZ/Workshop").is_some());
+        assert!(figma_link_from_text("https://www.figma.com/files/recents-and-sharing").is_none());
+        assert!(figma_link_from_text("https://www.figma.com/design/new").is_none());
+        assert!(figma_link_from_text("http://www.figma.com/design/AbC123/Brand").is_none());
+        assert!(figma_link_from_text("https://figma.com.evil.example/design/AbC123").is_none());
+        assert!(figma_link_from_text(&format!("see {link}")).is_none());
+        assert!(figma_link_from_text("").is_none());
+    }
+
+    #[test]
+    fn extracts_file_keys() {
+        assert_eq!(
+            figma_file_key("https://www.figma.com/design/AbC123/Brand?node-id=1-2").as_deref(),
+            Some("AbC123")
+        );
+        assert_eq!(
+            figma_file_key("https://www.figma.com/proto/AbC123/Brand").as_deref(),
+            Some("AbC123")
+        );
+        assert!(figma_file_key("https://www.figma.com/files/recents-and-sharing").is_none());
     }
 
     #[test]
