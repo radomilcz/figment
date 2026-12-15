@@ -1,5 +1,5 @@
 Name:           figment
-Version:        0.2.0
+Version:        0.3.0
 Release:        1%{?dist}
 Summary:        Native GNOME client for Figma with tabs and local font support
 
@@ -66,5 +66,9 @@ desktop-file-validate %{buildroot}%{_datadir}/applications/io.github.radomilcz.F
 %{_datadir}/icons/hicolor/symbolic/apps/io.github.radomilcz.Figment-symbolic.svg
 
 %changelog
+* Tue Dec 15 2026 Radomil Martinec <107274849+radomilcz@users.noreply.github.com> - 0.3.0-1
+- Release 0.3.0: working local fonts in WebKitGTK, variable fonts, Preferences dialog,
+  Toucan icon and splash screen, 8 new translations
+
 * Mon Dec 14 2026 Radomil Martinec <107274849+radomilcz@users.noreply.github.com> - 0.2.0-1
 - Release 0.2.0 with original GNOME HIG icon, automatic font watching, tab pinning, and shortcuts dialog

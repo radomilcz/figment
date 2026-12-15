@@ -58,6 +58,18 @@
   <content_rating type="oars-1.1" />
 
   <releases>
+    <release version="0.3.0" date="2026-12-15">
+      <description>
+        <ul>
+          <li>Local fonts now work: Figma reaches the built-in font agent through a native WebKitGTK bridge</li>
+          <li>Variable fonts with named instances and variation axes</li>
+          <li>New Preferences dialog for language, appearance, behavior, cache and local fonts</li>
+          <li>New Toucan app icon, animated splash screen and an interactive About dialog</li>
+          <li>Slovak, German, French, Spanish, Italian, Polish, Brazilian Portuguese and Ukrainian translations</li>
+          <li>Improved fullscreen mode with a raised header bar</li>
+        </ul>
+      </description>
+    </release>
     <release version="0.2.0" date="2026-12-14">
       <description>
         <ul>
