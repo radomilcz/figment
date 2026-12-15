@@ -33,7 +33,46 @@
       <li>Persistent sessions, OAuth sign-in popups, desktop notifications, and figma:// deep links</li>
       <li xml:lang="cs">Trvalé přihlášení, OAuth přihlašovací okna, systémová oznámení a otevírání odkazů figma://</li>
     </ul>
+    <p>
+      Figment is an unofficial client and is not affiliated with or endorsed by Figma, Inc.
+    </p>
+    <p xml:lang="cs">
+      Figment je neoficiální klient a není nijak spojen se společností Figma, Inc.
+    </p>
   </description>
+
+  <screenshots>
+    <screenshot type="default">
+      <image>https://raw.githubusercontent.com/radomilcz/figment/v0.3.2/data/screenshots/01-toucan.png</image>
+      <caption>Editing the Figment toucan in Figma, inside Figment</caption>
+      <caption xml:lang="cs">Úprava tukana Figmentu ve Figmě, přímo ve Figmentu</caption>
+    </screenshot>
+    <screenshot>
+      <image>https://raw.githubusercontent.com/radomilcz/figment/v0.3.2/data/screenshots/02-editor.png</image>
+      <caption>Editing a Figma design in a native GNOME window with tabs</caption>
+      <caption xml:lang="cs">Úprava návrhu ve Figmě v nativním okně GNOME se záložkami</caption>
+    </screenshot>
+    <screenshot>
+      <image>https://raw.githubusercontent.com/radomilcz/figment/v0.3.2/data/screenshots/03-prototype.png</image>
+      <caption>Presenting a prototype in its own tab</caption>
+      <caption xml:lang="cs">Prezentace prototypu ve vlastní záložce</caption>
+    </screenshot>
+    <screenshot>
+      <image>https://raw.githubusercontent.com/radomilcz/figment/v0.3.2/data/screenshots/04-local-fonts.png</image>
+      <caption>Local fonts with custom font folders</caption>
+      <caption xml:lang="cs">Lokální písma s vlastními složkami</caption>
+    </screenshot>
+    <screenshot>
+      <image>https://raw.githubusercontent.com/radomilcz/figment/v0.3.2/data/screenshots/05-tab-overview.png</image>
+      <caption>Tab overview of open Figma files</caption>
+      <caption xml:lang="cs">Přehled otevřených souborů Figmy</caption>
+    </screenshot>
+    <screenshot>
+      <image>https://raw.githubusercontent.com/radomilcz/figment/v0.3.2/data/screenshots/06-preferences.png</image>
+      <caption>Preferences for appearance, behavior and exports</caption>
+      <caption xml:lang="cs">Nastavení vzhledu, chování a exportů</caption>
+    </screenshot>
+  </screenshots>
 
   <launchable type="desktop-id">io.github.radomilcz.Figment.desktop</launchable>
 
@@ -58,6 +97,13 @@
   <content_rating type="oars-1.1" />
 
   <releases>
+    <release version="0.3.2" date="2026-12-15">
+      <description>
+        <ul>
+          <li>Screenshots and an unofficial-client notice in the app listing</li>
+        </ul>
+      </description>
+    </release>
     <release version="0.3.1" date="2026-12-15">
       <description>
         <ul>

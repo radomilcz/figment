@@ -24,7 +24,32 @@ cargo test --locked
 
 If you touched the local-font code, also open a Figma design file with
 `FIGMENT_DEBUG=1 figment` and check that the `Figment font bridge:` lines appear
-(see [How local fonts work](README.md#how-local-fonts-work)).
+(see [How local fonts work](#how-local-fonts-work)).
+
+## How local fonts work
+
+Figma's web app looks for a local *font agent* at `http://127.0.0.1:44950/figma/…`,
+but only in Chromium-based browsers and Firefox, so Figment identifies as Chrome on Linux.
+
+WebKitGTK blocks plain-HTTP requests to `127.0.0.1` from the HTTPS Figma page (mixed content),
+so Figment injects `src/window/font_bridge.js` into `figma.com` frames. The script intercepts
+those `XMLHttpRequest`/`fetch` calls and answers them in-process through a WebKitGTK script
+message handler (`src/font_server.rs` → `handle_bridge_request`). No socket is involved.
+
+Figment also listens on `127.0.0.1:44950` (and legacy `18412`) with a strict path allowlist
+and CORS, so other browsers on the same machine can use the fonts too.
+
+Figma loads the font list when a file opens. When fonts change, Figment shows a toast
+offering to reload the tab.
+
+This depends on internal behaviour of Figma's frontend, which may change without notice.
+A healthy `FIGMENT_DEBUG=1` session logs lines like:
+
+```
+Figment font bridge: /figma/font-files -> served 293 files
+CONSOLE LOG [Local fonts] using agent
+Figment font bridge: /figma/font-file -> /home/you/.local/share/fonts/SomeFont.ttf (185356 bytes)
+```
 
 ## Code layout
 

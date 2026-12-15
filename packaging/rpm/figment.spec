@@ -1,5 +1,5 @@
 Name:           figment
-Version:        0.3.1
+Version:        0.3.2
 Release:        1%{?dist}
 Summary:        Unofficial native GNOME client for Figma with tabs and local fonts
 
@@ -81,6 +81,9 @@ desktop-file-validate %{buildroot}%{_datadir}/applications/io.github.radomilcz.F
 %{_datadir}/icons/hicolor/symbolic/apps/io.github.radomilcz.Figment-symbolic.svg
 
 %changelog
+* Tue Dec 15 2026 Radomil Martinec <107274849+radomilcz@users.noreply.github.com> - 0.3.2-1
+- Screenshots and unofficial-client notice in AppStream metadata
+
 * Tue Dec 15 2026 Radomil Martinec <107274849+radomilcz@users.noreply.github.com> - 0.3.1-1
 - Offer a tab reload when local fonts change; report font changes to Figma
 - Build with vendored Rust crates for Fedora Copr
