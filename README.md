@@ -33,6 +33,16 @@ Press `Ctrl+?` anytime inside Figment for the native GNOME Shortcuts dialog:
 | `Ctrl+?` | Keyboard Shortcuts |
 | `Ctrl+Shift+I` | Web Inspector (hidden from menu) |
 
+## Install the Flatpak bundle
+
+Download `figment-<version>.flatpak` from the [latest release](https://github.com/radomilcz/figment/releases/latest) and run:
+
+```bash
+flatpak install --user figment-0.3.1.flatpak
+```
+
+The GNOME runtime is installed from Flathub automatically. Fonts from `/usr/share/fonts` and `~/.local/share/fonts` are available out of the box; add other font folders in *Preferences → Local Fonts*. The bundle does not update itself — install a newer bundle to upgrade.
+
 ## Build & Install (Fedora)
 
 ```bash
