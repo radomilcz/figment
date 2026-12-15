@@ -171,8 +171,8 @@ const SCLERA_RADIUS: f64 = 20.5;
 const IRIS_RADIUS: f64 = 13.7;
 /// Black pupil radius (37.9/302.25 of the 56 px head, as in the logo).
 const PUPIL_RADIUS: f64 = 7.0;
-/// Coral ring around the beak tip (261.5/302.25 of the 56 px head, as in the logo).
-const BEAK_CORAL_RADIUS: f64 = 48.45;
+/// Orange ring around the beak tip (261.5/302.25 of the 56 px head, as in the logo).
+const BEAK_ORANGE_RADIUS: f64 = 48.45;
 /// Purple centre at the beak tip (145/302.25 of the head).
 const BEAK_PURPLE_RADIUS: f64 = 26.87;
 
@@ -197,13 +197,13 @@ fn body_path(cr: &cairo::Context) {
     cr.close_path();
 }
 
-fn set_coral(cr: &cairo::Context, alpha: f64) {
-    cr.set_source_rgba(0.969, 0.431, 0.365, alpha); // #F76E5D
+fn set_orange(cr: &cairo::Context, alpha: f64) {
+    cr.set_source_rgba(1.0, 0.447, 0.216, alpha); // #FF7237
 }
 
 /// Blue iris with a black pupil centred at (x, y), scaled for the pop-in animation.
 fn draw_iris(cr: &cairo::Context, x: f64, y: f64, scale: f64, alpha: f64) {
-    cr.set_source_rgba(0.098, 0.714, 0.961, alpha); // #19B6F5
+    cr.set_source_rgba(0.0, 0.714, 1.0, alpha); // #00B6FF
     cr.arc(x, y, (IRIS_RADIUS * scale).max(0.1), 0.0, 2.0 * PI);
     cr.fill().ok();
     cr.set_source_rgba(0.0, 0.0, 0.0, alpha);
@@ -219,7 +219,7 @@ fn draw_animated_toucan(cr: &cairo::Context, t: f64) {
         let alpha = ease_out_cubic(p_body);
         cr.save().ok();
         cr.translate(0.0, (1.0 - e) * -28.0);
-        cr.set_source_rgba(0.039, 0.812, 0.514, alpha); // #0ACF83
+        cr.set_source_rgba(0.141, 0.796, 0.443, alpha); // #24CB71
         body_path(cr);
         cr.fill().ok();
         cr.restore().ok();
@@ -244,17 +244,17 @@ fn draw_animated_toucan(cr: &cairo::Context, t: f64) {
         cr.close_path();
         cr.clip();
 
-        // Yellow beak with concentric coral and purple rings growing from the tip
+        // Yellow beak with concentric orange and purple rings growing from the tip
         cr.set_source_rgba(1.0, 0.816, 0.0, alpha); // #FFD000
         cr.rectangle(64.0, 8.0, 56.0, 56.0);
         cr.fill().ok();
         let p_ring = ease_out_back(progress(t, 0.28, 0.32));
         if p_ring > 0.0 {
-            set_coral(cr, alpha);
+            set_orange(cr, alpha);
             cr.arc(
                 120.0,
                 64.0,
-                (BEAK_CORAL_RADIUS * p_ring).max(0.1),
+                (BEAK_ORANGE_RADIUS * p_ring).max(0.1),
                 0.0,
                 2.0 * PI,
             );
@@ -262,7 +262,7 @@ fn draw_animated_toucan(cr: &cairo::Context, t: f64) {
         }
         let p_tip = ease_out_back(progress(t, 0.34, 0.32));
         if p_tip > 0.0 {
-            cr.set_source_rgba(0.635, 0.349, 1.0, alpha); // #A259FF
+            cr.set_source_rgba(0.529, 0.310, 1.0, alpha); // #874FFF
             cr.arc(
                 120.0,
                 64.0,
@@ -505,8 +505,8 @@ pub fn create_about_toucan(size: i32, dialog: &impl IsA<gtk4::Widget>) -> gtk4::
 }
 
 fn draw_toucan_with_gaze(cr: &cairo::Context, pupil_dx: f64, pupil_dy: f64, blink_scale_y: f64) {
-    // 1. Emerald body (#0ACF83)
-    cr.set_source_rgb(0.039, 0.812, 0.514);
+    // 1. Emerald body (#24CB71)
+    cr.set_source_rgb(0.141, 0.796, 0.443);
     body_path(cr);
     cr.fill().ok();
 
@@ -518,14 +518,14 @@ fn draw_toucan_with_gaze(cr: &cairo::Context, pupil_dx: f64, pupil_dy: f64, blin
     cr.close_path();
     cr.clip();
 
-    // Yellow beak with concentric coral and purple rings around the tip
+    // Yellow beak with concentric orange and purple rings around the tip
     cr.set_source_rgb(1.0, 0.816, 0.0); // #FFD000
     cr.rectangle(64.0, 8.0, 56.0, 56.0);
     cr.fill().ok();
-    set_coral(cr, 1.0);
-    cr.arc(120.0, 64.0, BEAK_CORAL_RADIUS, 0.0, 2.0 * PI);
+    set_orange(cr, 1.0);
+    cr.arc(120.0, 64.0, BEAK_ORANGE_RADIUS, 0.0, 2.0 * PI);
     cr.fill().ok();
-    cr.set_source_rgb(0.635, 0.349, 1.0); // #A259FF
+    cr.set_source_rgb(0.529, 0.310, 1.0); // #874FFF
     cr.arc(120.0, 64.0, BEAK_PURPLE_RADIUS, 0.0, 2.0 * PI);
     cr.fill().ok();
     cr.restore().ok();
