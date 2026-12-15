@@ -82,7 +82,7 @@ desktop-file-validate %{buildroot}%{_datadir}/applications/io.github.radomilcz.F
 
 %changelog
 * Tue Dec 15 2026 Radomil Martinec <107274849+radomilcz@users.noreply.github.com> - 0.4.1-1
-- New app icon: the toucan gets a black head and a blue eye
+- New app icon: a rounder toucan with a black head, a blue eye and a striped beak
 - Canvas cursors (resize, rotate, modifier keys) update right away
   instead of lagging until the mouse moves
 

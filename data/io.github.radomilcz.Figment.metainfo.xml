@@ -100,7 +100,7 @@
     <release version="0.4.1" date="2026-12-15">
       <description>
         <ul>
-          <li>New app icon: the toucan gets a black head and a blue eye</li>
+          <li>New app icon: a rounder toucan with a black head, a blue eye and a striped beak</li>
           <li>Cursors on the canvas update right away when you hover handles to resize or rotate, or hold a modifier key; they no longer lag until the mouse moves</li>
         </ul>
       </description>

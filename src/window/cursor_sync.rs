@@ -20,12 +20,13 @@ use webkit6::{
 const CURSOR_SYNC_JS: &str = r##"(function(){
   if (window.__figmentCursorSync) return;
   window.__figmentCursorSync = true;
-  let x = -1, y = -1, inside = false, last = "", pending = false;
+  let x = -1, y = -1, inside = false, last = "", pending = false, under = null;
   function send(){
     pending = false;
     // While the pointer is locked (e.g. scrubbing a number field) WebKit hides the cursor.
     if (!inside || x < 0 || document.pointerLockElement) return;
     const el = document.elementFromPoint(x, y);
+    under = el;
     if (!el) return;
     const c = getComputedStyle(el).cursor;
     if (c === last) return;
@@ -33,12 +34,20 @@ const CURSOR_SYNC_JS: &str = r##"(function(){
     try { window.webkit.messageHandlers.figmentCursor.postMessage(location.pathname + "\n" + c); } catch (_) {}
   }
   function schedule(){ if (!pending) { pending = true; queueMicrotask(send); } }
-  addEventListener("pointermove", e => { x = e.clientX; y = e.clientY; inside = true; schedule(); }, true);
+  // Figma updates the cursor in its render loop, so also look again over the next two frames.
+  let frames = 0;
+  function tick(){ schedule(); if (--frames > 0) requestAnimationFrame(tick); }
+  function soon(){ schedule(); if (frames === 0) { frames = 2; requestAnimationFrame(tick); } else frames = 2; }
+  addEventListener("pointermove", e => { x = e.clientX; y = e.clientY; inside = true; soon(); }, true);
+  addEventListener("pointerdown", soon, true);
+  addEventListener("pointerup", soon, true);
   document.documentElement.addEventListener("pointerleave", () => { inside = false; last = ""; });
-  addEventListener("keydown", schedule, true);
-  addEventListener("keyup", schedule, true);
+  addEventListener("keydown", soon, true);
+  addEventListener("keyup", soon, true);
+  // Figma switches the canvas cursor via the canvas itself or a class/style on one of
+  // its ancestors, so react to changes on anything that contains the hovered element.
   new MutationObserver(muts => {
-    if (muts.some(m => m.target.tagName === "CANVAS")) schedule();
+    if (under && muts.some(m => m.target === under || m.target.contains(under))) schedule();
   }).observe(document, {attributes: true, subtree: true, attributeFilter: ["style", "class"]});
 })();"##;
 

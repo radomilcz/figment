@@ -171,18 +171,29 @@ const SCLERA_RADIUS: f64 = 20.5;
 const IRIS_RADIUS: f64 = 13.7;
 /// Black pupil radius (37.9/302.25 of the 56 px head, as in the logo).
 const PUPIL_RADIUS: f64 = 7.0;
-/// Corner radius of the head's top-left corner (150/302.25 of the 56 px head).
-const HEAD_CORNER_RADIUS: f64 = 27.79;
+/// Coral ring around the beak tip (261.5/302.25 of the 56 px head, as in the logo).
+const BEAK_CORAL_RADIUS: f64 = 48.45;
+/// Purple centre at the beak tip (145/302.25 of the head).
+const BEAK_PURPLE_RADIUS: f64 = 26.87;
 
-/// The 56x56 head at (8, 8) with only its top-left corner rounded.
+/// The 56x56 D-shaped head at (8, 8): its left half is a r=28 semicircle.
 fn head_path(cr: &cairo::Context) {
-    let r = HEAD_CORNER_RADIUS;
     cr.new_sub_path();
     cr.move_to(64.0, 8.0);
     cr.line_to(64.0, 64.0);
-    cr.line_to(8.0, 64.0);
-    cr.line_to(8.0, 8.0 + r);
-    cr.arc(8.0 + r, 8.0 + r, r, PI, 1.5 * PI);
+    cr.line_to(36.0, 64.0);
+    cr.arc(36.0, 36.0, 28.0, PI * 0.5, PI * 1.5);
+    cr.close_path();
+}
+
+/// The 56x56 body below the head: rounded top-left corner, semicircular bottom.
+fn body_path(cr: &cairo::Context) {
+    cr.new_sub_path();
+    cr.move_to(8.0, 92.0);
+    cr.arc(36.0, 92.0, 28.0, PI, PI * 1.5);
+    cr.line_to(64.0, 64.0);
+    cr.line_to(64.0, 92.0);
+    cr.arc(36.0, 92.0, 28.0, 0.0, PI);
     cr.close_path();
 }
 
@@ -201,7 +212,7 @@ fn draw_iris(cr: &cairo::Context, x: f64, y: f64, scale: f64, alpha: f64) {
 }
 
 fn draw_animated_toucan(cr: &cairo::Context, t: f64) {
-    // 1. Emerald U-body (drops smoothly from behind the head)
+    // 1. Emerald body (drops smoothly from behind the head)
     let p_body = progress(t, 0.14, 0.36);
     if p_body > 0.0 {
         let e = ease_out_back(p_body);
@@ -209,29 +220,7 @@ fn draw_animated_toucan(cr: &cairo::Context, t: f64) {
         cr.save().ok();
         cr.translate(0.0, (1.0 - e) * -28.0);
         cr.set_source_rgba(0.039, 0.812, 0.514, alpha); // #0ACF83
-        cr.move_to(8.0, 64.0);
-        cr.line_to(64.0, 64.0);
-        cr.line_to(64.0, 92.0);
-        cr.arc(36.0, 92.0, 28.0, 0.0, PI);
-        cr.close_path();
-        cr.fill().ok();
-        cr.restore().ok();
-    }
-
-    // 2. Sunny yellow lower beak (pops out under the upper beak)
-    let p_lower = progress(t, 0.30, 0.34);
-    if p_lower > 0.0 {
-        let e = ease_out_back(p_lower);
-        let alpha = ease_out_cubic(p_lower);
-        cr.save().ok();
-        cr.translate(64.0, 64.0);
-        cr.scale(e.max(0.01), e.max(0.01));
-        cr.translate(-64.0, -64.0);
-        cr.set_source_rgba(1.0, 0.816, 0.0, alpha); // #FFD000
-        cr.move_to(64.0, 64.0);
-        cr.line_to(92.0, 64.0);
-        cr.arc(64.0, 64.0, 28.0, 0.0, PI * 0.5);
-        cr.close_path();
+        body_path(cr);
         cr.fill().ok();
         cr.restore().ok();
     }
@@ -255,31 +244,38 @@ fn draw_animated_toucan(cr: &cairo::Context, t: f64) {
         cr.close_path();
         cr.clip();
 
-        // Coral main beak
-        set_coral(cr, alpha);
+        // Yellow beak with concentric coral and purple rings growing from the tip
+        cr.set_source_rgba(1.0, 0.816, 0.0, alpha); // #FFD000
         cr.rectangle(64.0, 8.0, 56.0, 56.0);
         cr.fill().ok();
-
-        // Smooth yellow dorsal arch (#FFD000)
-        cr.set_source_rgba(1.0, 0.816, 0.0, alpha);
-        cr.move_to(64.0, 8.0);
-        cr.line_to(120.0, 8.0);
-        cr.line_to(120.0, 64.0);
-        cr.curve_to(103.5, 32.5, 84.0, 28.0, 64.0, 30.0);
-        cr.close_path();
-        cr.fill().ok();
-
-        // Purple S-curve tip (#A259FF) aligned tangentially at x=92 (r=28)
-        let p_tip = ease_out_back(progress(t, 0.32, 0.32));
+        let p_ring = ease_out_back(progress(t, 0.28, 0.32));
+        if p_ring > 0.0 {
+            set_coral(cr, alpha);
+            cr.arc(
+                120.0,
+                64.0,
+                (BEAK_CORAL_RADIUS * p_ring).max(0.1),
+                0.0,
+                2.0 * PI,
+            );
+            cr.fill().ok();
+        }
+        let p_tip = ease_out_back(progress(t, 0.34, 0.32));
         if p_tip > 0.0 {
-            cr.set_source_rgba(0.635, 0.349, 1.0, alpha);
-            cr.arc(120.0, 64.0, (28.0 * p_tip).max(0.1), 0.0, 2.0 * PI);
+            cr.set_source_rgba(0.635, 0.349, 1.0, alpha); // #A259FF
+            cr.arc(
+                120.0,
+                64.0,
+                (BEAK_PURPLE_RADIUS * p_tip).max(0.1),
+                0.0,
+                2.0 * PI,
+            );
             cr.fill().ok();
         }
         cr.restore().ok();
     }
 
-    // 4. Black head with a rounded top-left corner (slides & pops in first)
+    // 4. Black D-shaped head (slides & pops in first)
     let p_head = progress(t, 0.02, 0.34);
     if p_head > 0.0 {
         let e = ease_out_back(p_head);
@@ -509,21 +505,9 @@ pub fn create_about_toucan(size: i32, dialog: &impl IsA<gtk4::Widget>) -> gtk4::
 }
 
 fn draw_toucan_with_gaze(cr: &cairo::Context, pupil_dx: f64, pupil_dy: f64, blink_scale_y: f64) {
-    // 1. Emerald U-body (#0ACF83)
+    // 1. Emerald body (#0ACF83)
     cr.set_source_rgb(0.039, 0.812, 0.514);
-    cr.move_to(8.0, 64.0);
-    cr.line_to(64.0, 64.0);
-    cr.line_to(64.0, 92.0);
-    cr.arc(36.0, 92.0, 28.0, 0.0, PI);
-    cr.close_path();
-    cr.fill().ok();
-
-    // 2. Sunny yellow lower beak (#FFD000)
-    cr.set_source_rgb(1.0, 0.816, 0.0);
-    cr.move_to(64.0, 64.0);
-    cr.line_to(92.0, 64.0);
-    cr.arc(64.0, 64.0, 28.0, 0.0, PI * 0.5);
-    cr.close_path();
+    body_path(cr);
     cr.fill().ok();
 
     // 3. Giant 56×56 upper beak
@@ -534,27 +518,19 @@ fn draw_toucan_with_gaze(cr: &cairo::Context, pupil_dx: f64, pupil_dy: f64, blin
     cr.close_path();
     cr.clip();
 
-    // Coral main beak
-    set_coral(cr, 1.0);
+    // Yellow beak with concentric coral and purple rings around the tip
+    cr.set_source_rgb(1.0, 0.816, 0.0); // #FFD000
     cr.rectangle(64.0, 8.0, 56.0, 56.0);
     cr.fill().ok();
-
-    // Smooth yellow dorsal arch (#FFD000)
-    cr.set_source_rgb(1.0, 0.816, 0.0);
-    cr.move_to(64.0, 8.0);
-    cr.line_to(120.0, 8.0);
-    cr.line_to(120.0, 64.0);
-    cr.curve_to(103.5, 32.5, 84.0, 28.0, 64.0, 30.0);
-    cr.close_path();
+    set_coral(cr, 1.0);
+    cr.arc(120.0, 64.0, BEAK_CORAL_RADIUS, 0.0, 2.0 * PI);
     cr.fill().ok();
-
-    // Purple S-curve tip (#A259FF)
-    cr.set_source_rgb(0.635, 0.349, 1.0);
-    cr.arc(120.0, 64.0, 28.0, 0.0, 2.0 * PI);
+    cr.set_source_rgb(0.635, 0.349, 1.0); // #A259FF
+    cr.arc(120.0, 64.0, BEAK_PURPLE_RADIUS, 0.0, 2.0 * PI);
     cr.fill().ok();
     cr.restore().ok();
 
-    // 4. Black head with a rounded top-left corner
+    // 4. Black D-shaped head
     cr.set_source_rgb(0.0, 0.0, 0.0);
     head_path(cr);
     cr.fill().ok();
