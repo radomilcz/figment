@@ -6,9 +6,9 @@ No Electron — a ~1.5 MB native binary with integrated GNOME tabs, built-in loc
 ## Features
 
 - **Native GNOME HIG UI (`GTK4` + `libadwaita`)** — single standard-height header bar with integrated tabs (`AdwTabBar`), tab pinning, right-click tab menu, and `AdwTabOverview` grid.
-- **Built-in Local Font Server + Auto-Watch** — scans system, Flatpak host (`/run/host/fonts`), and custom user-added font folders via `ttf-parser`, watches them live with `inotify`, and serves fonts to Figma on `http://127.0.0.1:44950` (and legacy fallback `18412`) with strict path allowlisting and CORS.
+- **Built-in Local Fonts + Auto-Watch** — scans system, Flatpak host (`/run/host/fonts`), and custom user-added font folders via `ttf-parser` (including variable fonts and their named instances), watches them live with `inotify`, and hands them to Figma through a native WebKitGTK message bridge (see [How local fonts work](#how-local-fonts-work)). Only indexed font files are ever served.
 - **Searchable Font Browser** — open *Local Fonts…* (`Ctrl+,`) to browse/search all indexed font families and add custom watched directories.
-- **Linux Shortcuts (`Ctrl+C/V/Z`)** — uses a Windows WebKit User-Agent so Figma enables local font discovery while keeping standard `Ctrl` shortcuts.
+- **Linux Shortcuts (`Ctrl+C/V/Z`)** — identifies as Chrome on Linux, so Figma uses its local font agent and standard `Ctrl` shortcuts.
 - **Persistent Session & Pinned Tabs** — restores cookies, open & pinned tabs, and window geometry from `~/.local/share/figment/`.
 - **OAuth Popups, Notifications & Exports** — Google/SSO sign-in in transient popup windows, native GNOME desktop notifications for Figma mentions/comments, and PNG/SVG/PDF/FIG exports into your Downloads folder with an *Open Folder* toast.
 - **`figma://` URI Handler** — opens `figma://` links directly as a new tab in the running instance.
@@ -41,6 +41,44 @@ sudo dnf install rust cargo gcc pkgconf-pkg-config gtk4-devel libadwaita-devel w
 ```
 
 `./install.sh` builds the release binary, compiles all `po/*.po` translations, installs the binary to `~/.local/bin/figment`, installs the scalable + symbolic SVG icons, AppStream metainfo, and `.desktop` launcher, and registers the `x-scheme-handler/figma` MIME handler.
+
+## How local fonts work
+
+Figma's web app looks for a local *font agent* at `http://127.0.0.1:44950/figma/…` — but only in Chromium-based browsers and Firefox, so Figment identifies as Chrome on Linux.
+
+WebKitGTK blocks plain-HTTP requests to `127.0.0.1` from the HTTPS Figma page (mixed content), so Figment injects a small user script into `figma.com` frames that intercepts those `XMLHttpRequest`/`fetch` calls and answers them in-process through a WebKitGTK script message handler (`src/window.rs` → `FONT_BRIDGE_JS`, `src/font_server.rs` → `handle_bridge_request`). No network socket is involved on that path.
+
+Figment additionally listens on `127.0.0.1:44950` (and legacy `18412`) with strict path allowlisting and CORS, so other browsers on the same machine can use the fonts too.
+
+This depends on internal behaviour of Figma's frontend, which may change without notice. If local fonts stop appearing, see [Troubleshooting](#troubleshooting).
+
+## Troubleshooting
+
+Run Figment from a terminal with web console output enabled:
+
+```bash
+pkill -x figment; FIGMENT_DEBUG=1 figment
+```
+
+Then open a design file. A healthy session logs lines like:
+
+```
+Figment font bridge: /figma/font-files -> served 293 files
+CONSOLE LOG [Local fonts] using agent
+Figment font bridge: /figma/font-file -> /home/you/.local/share/fonts/SomeFont.ttf (185356 bytes)
+```
+
+If there is no `font-files` line, Figma never reached the bridge — please open an issue and attach the log.
+
+## Development
+
+```bash
+cargo test --locked
+cargo clippy --locked --all-targets -- -D warnings
+./install.sh          # release build + install to ~/.local, then restart Figment
+```
+
+CI (`.github/workflows/ci.yml`) runs the same checks plus translation, desktop-entry, and AppStream validation on every push and pull request.
 
 ## Packaging
 

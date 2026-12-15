@@ -298,3 +298,113 @@ fn handle_request(req: Request, catalog: &SharedFontCatalog) {
         }
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::fonts::FontCatalog;
+    use std::sync::{Arc, RwLock};
+
+    const BASE: &str = "http://127.0.0.1:44950";
+
+    fn catalog() -> SharedFontCatalog {
+        let cat = FontCatalog::scan(&[]);
+        assert!(!cat.files.is_empty(), "tests need at least one system font");
+        Arc::new(RwLock::new(cat))
+    }
+
+    fn first_font_path(catalog: &SharedFontCatalog) -> String {
+        catalog.read().unwrap().files.keys().next().unwrap().clone()
+    }
+
+    fn json(reply: &BridgeReply) -> serde_json::Value {
+        assert!(!reply.is_base64);
+        serde_json::from_str(&reply.body).expect("reply body must be JSON")
+    }
+
+    fn font_file_url(path: &str) -> String {
+        let mut url = Url::parse(&format!("{BASE}/figma/font-file")).unwrap();
+        url.query_pairs_mut()
+            .append_pair("file", path)
+            .append_pair("freetype_minimum_api_version", "20");
+        url.to_string()
+    }
+
+    #[test]
+    fn version_reports_agent_protocol() {
+        let reply = handle_bridge_request(&format!("{BASE}/figma/version"), &catalog());
+        assert_eq!(reply.status, 200);
+        let v = json(&reply);
+        assert_eq!(v["version"], AGENT_VERSION);
+        assert_eq!(v["package"], AGENT_PACKAGE);
+    }
+
+    #[test]
+    fn font_files_matches_figma_payload_shape() {
+        let reply = handle_bridge_request(
+            &format!("{BASE}/figma/font-files?freetype_minimum_api_version=20&isolate=true&"),
+            &catalog(),
+        );
+        assert_eq!(reply.status, 200);
+        let v = json(&reply);
+        assert_eq!(v["version"], AGENT_VERSION);
+        let files = v["fontFiles"].as_object().expect("fontFiles must be an object");
+        assert!(!files.is_empty());
+        for faces in files.values() {
+            for face in faces.as_array().unwrap() {
+                for key in [
+                    "family",
+                    "style",
+                    "postscript",
+                    "weight",
+                    "stretch",
+                    "italic",
+                    "modified_at",
+                    "user_installed",
+                ] {
+                    assert!(face.get(key).is_some(), "face is missing `{key}`: {face}");
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn font_file_serves_allowlisted_font_as_base64() {
+        let catalog = catalog();
+        let path = first_font_path(&catalog);
+        let reply = handle_bridge_request(&font_file_url(&path), &catalog);
+        assert_eq!(reply.status, 200);
+        assert!(reply.is_base64);
+        let decoded = glib::base64_decode(&reply.body);
+        assert_eq!(decoded, fs::read(&path).unwrap());
+    }
+
+    #[test]
+    fn font_file_rejects_paths_outside_allowlist() {
+        let catalog = catalog();
+        let reply = handle_bridge_request(&font_file_url("/etc/passwd"), &catalog);
+        assert_eq!(reply.status, 403);
+
+        // Path traversal that starts inside an allowed font path still resolves outside it.
+        let font_path = first_font_path(&catalog);
+        let font_dir = std::path::Path::new(&font_path).parent().unwrap();
+        let sneaky = format!("{}/../../../../../../../etc/passwd", font_dir.display());
+        assert!(fs::canonicalize(&sneaky).is_ok(), "traversal path must resolve");
+        let reply = handle_bridge_request(&font_file_url(&sneaky), &catalog);
+        assert_eq!(reply.status, 403);
+    }
+
+    #[test]
+    fn malformed_requests_get_client_errors() {
+        let catalog = catalog();
+        assert_eq!(handle_bridge_request("not a url", &catalog).status, 400);
+        assert_eq!(
+            handle_bridge_request(&format!("{BASE}/figma/font-file"), &catalog).status,
+            400
+        );
+        assert_eq!(
+            handle_bridge_request(&format!("{BASE}/figma/nope"), &catalog).status,
+            404
+        );
+    }
+}

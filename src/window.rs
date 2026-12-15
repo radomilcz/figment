@@ -20,6 +20,9 @@ use webkit6::{
     WebsiteDataTypes,
 };
 
+/// Late-bound callback slot, filled after the closure that needs to call itself is built.
+type SharedCallback = Rc<RefCell<Option<Rc<dyn Fn()>>>>;
+
 /// Mimics Chrome on Linux so Figma:
 /// 1. Queries the local font helper on http://127.0.0.1:44950 (Figma only uses that origin
 ///    for Chromium/Firefox; other browsers get https://figmadaemon.com:44960)
@@ -253,22 +256,22 @@ impl FigmentWindow {
         // Navigation buttons
         let back_btn = gtk4::Button::builder()
             .icon_name("go-previous-symbolic")
-            .tooltip_text(&tr("Back (Alt+←)"))
+            .tooltip_text(tr("Back (Alt+←)"))
             .action_name("win.go-back")
             .build();
         let forward_btn = gtk4::Button::builder()
             .icon_name("go-next-symbolic")
-            .tooltip_text(&tr("Forward (Alt+→)"))
+            .tooltip_text(tr("Forward (Alt+→)"))
             .action_name("win.go-forward")
             .build();
         let reload_btn = gtk4::Button::builder()
             .icon_name("view-refresh-symbolic")
-            .tooltip_text(&tr("Reload (Ctrl+R)"))
+            .tooltip_text(tr("Reload (Ctrl+R)"))
             .action_name("win.reload-tab")
             .build();
         let home_btn = gtk4::Button::builder()
             .icon_name("go-home-symbolic")
-            .tooltip_text(&tr("Home – Figma Files (Alt+Home)"))
+            .tooltip_text(tr("Home – Figma Files (Alt+Home)"))
             .action_name("win.go-home")
             .build();
 
@@ -279,7 +282,7 @@ impl FigmentWindow {
 
         let new_tab_btn = gtk4::Button::builder()
             .icon_name("tab-new-symbolic")
-            .tooltip_text(&tr("New Tab (Ctrl+T)"))
+            .tooltip_text(tr("New Tab (Ctrl+T)"))
             .action_name("win.new-tab")
             .build();
 
@@ -309,7 +312,7 @@ impl FigmentWindow {
 
         let tab_button = adw::TabButton::builder()
             .view(&tab_view)
-            .tooltip_text(&tr("Tab Overview (Ctrl+Shift+O)"))
+            .tooltip_text(tr("Tab Overview (Ctrl+Shift+O)"))
             .action_name("win.tab-overview")
             .build();
 
@@ -336,14 +339,14 @@ impl FigmentWindow {
 
         let menu_btn = gtk4::MenuButton::builder()
             .icon_name("open-menu-symbolic")
-            .tooltip_text(&tr("Main Menu"))
+            .tooltip_text(tr("Main Menu"))
             .menu_model(&menu)
             .primary(true)
             .build();
 
         let unfullscreen_btn = gtk4::Button::builder()
             .icon_name("view-restore-symbolic")
-            .tooltip_text(&tr("Exit Fullscreen (F11)"))
+            .tooltip_text(tr("Exit Fullscreen (F11)"))
             .action_name("win.toggle-fullscreen")
             .visible(false)
             .build();
@@ -367,7 +370,7 @@ impl FigmentWindow {
 
         // Slim non-blocking progress bar for local font rescans
         let font_scan_label = gtk4::Label::builder()
-            .label(&tr("Scanning local fonts…"))
+            .label(tr("Scanning local fonts…"))
             .halign(gtk4::Align::Start)
             .css_classes(["caption", "dim-label"])
             .build();
@@ -422,7 +425,7 @@ impl FigmentWindow {
         overview_back_content.append(&gtk4::Label::new(Some(&tr("Back"))));
         let overview_back_btn = gtk4::Button::builder()
             .child(&overview_back_content)
-            .tooltip_text(&tr("Close Tab Overview (Esc)"))
+            .tooltip_text(tr("Close Tab Overview (Esc)"))
             .css_classes(["flat"])
             .height_request(34)
             .halign(gtk4::Align::Start)
@@ -610,11 +613,10 @@ impl FigmentWindow {
             if let Some(page) = page_load_weak.upgrade() {
                 page.set_loading(loading);
             }
-            if !loading {
-                if let Some(sp) = &this_load.splash {
+            if !loading
+                && let Some(sp) = &this_load.splash {
                     sp.mark_page_ready();
                 }
-            }
             this_load.update_nav_sensitivity();
         });
 
@@ -674,7 +676,7 @@ impl FigmentWindow {
                 popup_toolbar.set_content(Some(&popup_wv));
 
                 let popup_win = adw::Window::builder()
-                    .title(&tr("Sign In – Figment"))
+                    .title(tr("Sign In – Figment"))
                     .transient_for(&this.window)
                     .default_width(540)
                     .default_height(700)
@@ -693,11 +695,10 @@ impl FigmentWindow {
 
                 let popup_win_title = popup_win.clone();
                 popup_wv.connect_title_notify(move |wv| {
-                    if let Some(t) = wv.title() {
-                        if !t.is_empty() {
+                    if let Some(t) = wv.title()
+                        && !t.is_empty() {
                             popup_win_title.set_title(Some(&t));
                         }
-                    }
                 });
 
                 return Some(popup_wv.upcast::<gtk4::Widget>());
@@ -751,7 +752,7 @@ impl FigmentWindow {
 
                 let toast = adw::Toast::builder()
                     .title(tr_f("Saved: {filename}", &[("filename", fname)]))
-                    .button_label(&tr("Open Folder"))
+                    .button_label(tr("Open Folder"))
                     .action_name("win.open-downloads")
                     .timeout(5)
                     .build();
@@ -855,13 +856,12 @@ impl FigmentWindow {
             let act = gio::SimpleAction::new("next-tab", None);
             act.connect_activate(move |_, _| {
                 let n = tv.n_pages();
-                if n > 1 {
-                    if let Some(cur) = tv.selected_page() {
+                if n > 1
+                    && let Some(cur) = tv.selected_page() {
                         let pos = tv.page_position(&cur);
                         let next = (pos + 1) % n;
                         tv.set_selected_page(&tv.nth_page(next));
                     }
-                }
             });
             win.add_action(&act);
         }
@@ -870,13 +870,12 @@ impl FigmentWindow {
             let act = gio::SimpleAction::new("prev-tab", None);
             act.connect_activate(move |_, _| {
                 let n = tv.n_pages();
-                if n > 1 {
-                    if let Some(cur) = tv.selected_page() {
+                if n > 1
+                    && let Some(cur) = tv.selected_page() {
                         let pos = tv.page_position(&cur);
                         let prev = (pos - 1 + n) % n;
                         tv.set_selected_page(&tv.nth_page(prev));
                     }
-                }
             });
             win.add_action(&act);
         }
@@ -988,11 +987,10 @@ impl FigmentWindow {
             let this = self.clone();
             let act = gio::SimpleAction::new("toggle-inspector", None);
             act.connect_activate(move |_, _| {
-                if let Some(wv) = this.active_webview() {
-                    if let Some(insp) = wv.inspector() {
+                if let Some(wv) = this.active_webview()
+                    && let Some(insp) = wv.inspector() {
                         insp.show();
                     }
-                }
             });
             win.add_action(&act);
         }
@@ -1082,14 +1080,12 @@ impl FigmentWindow {
             let this = self.clone();
             let act = gio::SimpleAction::new("tab-copy-link", None);
             act.connect_activate(move |_, _| {
-                if let Some(page) = this.context_or_selected_page() {
-                    if let Ok(wv) = page.child().downcast::<WebView>() {
-                        if let Some(uri) = wv.uri() {
+                if let Some(page) = this.context_or_selected_page()
+                    && let Ok(wv) = page.child().downcast::<WebView>()
+                        && let Some(uri) = wv.uri() {
                             this.copy_text_to_clipboard(uri.as_str());
                             this.show_toast(&tr("Link copied to clipboard"));
                         }
-                    }
-                }
             });
             win.add_action(&act);
         }
@@ -1139,22 +1135,20 @@ impl FigmentWindow {
                     .developer_name("Radomil Martinec")
                     .website("https://github.com/radomilcz/figment")
                     .issue_url("https://github.com/radomilcz/figment/issues")
-                    .comments(&tr("Native GNOME (GTK4 + libadwaita + WebKitGTK) wrapper for Figma with tabs and built-in local font support."))
+                    .comments(tr("Native GNOME (GTK4 + libadwaita + WebKitGTK) wrapper for Figma with tabs and built-in local font support."))
                     .license_type(gtk4::License::Gpl30)
                     .build();
 
                 // Replace the static 128px app icon with our live eye-tracking Toucan canvas
-                if let Some(root) = about.child() {
-                    if let Some(img) = find_icon_image(&root, "io.github.radomilcz.Figment") {
-                        if let Some(parent_box) =
+                if let Some(root) = about.child()
+                    && let Some(img) = find_icon_image(&root, "io.github.radomilcz.Figment")
+                        && let Some(parent_box) =
                             img.parent().and_then(|p| p.downcast::<gtk4::Box>().ok())
                         {
                             let toucan = create_about_toucan(128, &root);
                             img.set_visible(false);
                             parent_box.prepend(&toucan);
                         }
-                    }
-                }
 
                 about.present(Some(&this.window));
             });
@@ -1270,7 +1264,7 @@ impl FigmentWindow {
 
     fn show_preferences_dialog(&self) {
         let dialog = adw::PreferencesDialog::builder()
-            .title(&tr("Preferences"))
+            .title(tr("Preferences"))
             .build();
 
         // =========================================================================
@@ -1278,13 +1272,13 @@ impl FigmentWindow {
         // =========================================================================
         let general_page = adw::PreferencesPage::builder()
             .name("general")
-            .title(&tr("General"))
+            .title(tr("General"))
             .icon_name("preferences-system-symbolic")
             .build();
 
         // --- Group 1: Appearance & Language ---
         let appearance_group = adw::PreferencesGroup::builder()
-            .title(&tr("Appearance & Language"))
+            .title(tr("Appearance & Language"))
             .build();
 
         // Language selector (Follow System + native language names)
@@ -1306,7 +1300,7 @@ impl FigmentWindow {
             }
         };
         let lang_row = adw::ComboRow::builder()
-            .title(&tr("Language"))
+            .title(tr("Language"))
             .model(&lang_model)
             .selected(initial_lang_idx)
             .build();
@@ -1336,7 +1330,7 @@ impl FigmentWindow {
                 if changed {
                     let toast = adw::Toast::builder()
                         .title(tr("Restart Figment to apply the language change"))
-                        .button_label(&tr("Restart"))
+                        .button_label(tr("Restart"))
                         .timeout(0)
                         .build();
                     let this_restart = this.clone();
@@ -1359,7 +1353,7 @@ impl FigmentWindow {
             _ => 0,
         };
         let scheme_row = adw::ComboRow::builder()
-            .title(&tr("Appearance"))
+            .title(tr("Appearance"))
             .model(&scheme_model)
             .selected(initial_scheme_idx)
             .build();
@@ -1385,8 +1379,8 @@ impl FigmentWindow {
 
         // Startup animation switch
         let splash_row = adw::SwitchRow::builder()
-            .title(&tr("Startup Animation"))
-            .subtitle(&tr("Show the animated logo while Figment starts"))
+            .title(tr("Startup Animation"))
+            .subtitle(tr("Show the animated logo while Figment starts"))
             .active(self.app_config.borrow().show_splash)
             .build();
         {
@@ -1403,12 +1397,12 @@ impl FigmentWindow {
 
         // --- Group 2: Behavior ---
         let behavior_group = adw::PreferencesGroup::builder()
-            .title(&tr("Behavior"))
+            .title(tr("Behavior"))
             .build();
 
         let restore_tabs_row = adw::SwitchRow::builder()
-            .title(&tr("Restore Open Tabs"))
-            .subtitle(&tr("Reopen your previous tabs when launching Figment"))
+            .title(tr("Restore Open Tabs"))
+            .subtitle(tr("Reopen your previous tabs when launching Figment"))
             .active(self.app_config.borrow().restore_tabs)
             .build();
         {
@@ -1422,8 +1416,8 @@ impl FigmentWindow {
         behavior_group.add(&restore_tabs_row);
 
         let notifications_row = adw::SwitchRow::builder()
-            .title(&tr("Desktop Notifications"))
-            .subtitle(&tr("Show Figma mentions and comments as GNOME notifications"))
+            .title(tr("Desktop Notifications"))
+            .subtitle(tr("Show Figma mentions and comments as GNOME notifications"))
             .active(self.app_config.borrow().notifications)
             .build();
         {
@@ -1438,18 +1432,18 @@ impl FigmentWindow {
 
         // Exports folder picker + reset button
         let exports_row = adw::ActionRow::builder()
-            .title(&tr("Exports Folder"))
+            .title(tr("Exports Folder"))
             .subtitle_lines(1)
             .build();
         let reset_exports_btn = gtk4::Button::builder()
             .icon_name("edit-undo-symbolic")
-            .tooltip_text(&tr("Reset to Default"))
+            .tooltip_text(tr("Reset to Default"))
             .valign(gtk4::Align::Center)
             .css_classes(["flat"])
             .build();
         let choose_exports_btn = gtk4::Button::builder()
             .icon_name("folder-open-symbolic")
-            .tooltip_text(&tr("Choose Folder…"))
+            .tooltip_text(tr("Choose Folder…"))
             .valign(gtk4::Align::Center)
             .css_classes(["flat"])
             .build();
@@ -1477,7 +1471,7 @@ impl FigmentWindow {
             let refresh = refresh_exports_row.clone();
             choose_exports_btn.connect_clicked(move |_| {
                 let chooser = gtk4::FileDialog::builder()
-                    .title(&tr("Choose Exports Folder"))
+                    .title(tr("Choose Exports Folder"))
                     .modal(true)
                     .build();
                 if let Some(current) = this
@@ -1493,8 +1487,8 @@ impl FigmentWindow {
                 let cfg_cb = this.app_config.clone();
                 let refresh_cb = refresh.clone();
                 chooser.select_folder(Some(&this.window), gio::Cancellable::NONE, move |res| {
-                    if let Ok(file) = res {
-                        if let Some(path) = file.path() {
+                    if let Ok(file) = res
+                        && let Some(path) = file.path() {
                             {
                                 let mut cfg = cfg_cb.borrow_mut();
                                 cfg.download_dir = Some(path);
@@ -1502,7 +1496,6 @@ impl FigmentWindow {
                             }
                             refresh_cb();
                         }
-                    }
                 });
             });
         }
@@ -1524,15 +1517,15 @@ impl FigmentWindow {
 
         // --- Group 3: Storage ---
         let storage_group = adw::PreferencesGroup::builder()
-            .title(&tr("Storage"))
+            .title(tr("Storage"))
             .build();
 
         let cache_row = adw::ActionRow::builder()
-            .title(&tr("Cache"))
-            .subtitle(&tr("Clears temporary files without signing you out of Figma"))
+            .title(tr("Cache"))
+            .subtitle(tr("Clears temporary files without signing you out of Figma"))
             .build();
         let clear_cache_btn = gtk4::Button::builder()
-            .label(&tr("Clear"))
+            .label(tr("Clear"))
             .valign(gtk4::Align::Center)
             .build();
         {
@@ -1586,7 +1579,7 @@ impl FigmentWindow {
         // =========================================================================
         let page = adw::PreferencesPage::builder()
             .name("fonts")
-            .title(&tr("Fonts"))
+            .title(tr("Fonts"))
             .icon_name("font-x-generic-symbolic")
             .build();
 
@@ -1596,8 +1589,8 @@ impl FigmentWindow {
         // Port conflict notice shown ONLY when something is wrong (GNOME HIG: quiet when healthy)
         if !self.font_status.primary_bound {
             let warn_row = adw::ActionRow::builder()
-                .title(&tr("Another Font Service Is Active"))
-                .subtitle(&tr_f(
+                .title(tr("Another Font Service Is Active"))
+                .subtitle(tr_f(
                     "Port {port} is already used by another process. Figment is relying on the existing service.",
                     &[("port", PRIMARY_PORT.to_string())],
                 ))
@@ -1610,7 +1603,7 @@ impl FigmentWindow {
 
         // Primary clickable row -> slides into searchable Font Browser subpage
         let fonts_row = adw::ActionRow::builder()
-            .title(&tr("Available Local Fonts"))
+            .title(tr("Available Local Fonts"))
             .activatable(true)
             .build();
 
@@ -1627,7 +1620,7 @@ impl FigmentWindow {
 
         let rescan_btn = gtk4::Button::builder()
             .icon_name("view-refresh-symbolic")
-            .tooltip_text(&tr("Reload Local Fonts"))
+            .tooltip_text(tr("Reload Local Fonts"))
             .valign(gtk4::Align::Center)
             .css_classes(["flat"])
             .build();
@@ -1666,13 +1659,13 @@ impl FigmentWindow {
 
         // === Group 2: Custom Watched Folders (using native libadwaita AdwButtonRow) ===
         let custom_group = adw::PreferencesGroup::builder()
-            .title(&tr("Custom Folders"))
-            .description(&tr("Additional directories scanned for local fonts. Reload the Figma tab after making changes."))
+            .title(tr("Custom Folders"))
+            .description(tr("Additional directories scanned for local fonts. Reload the Figma tab after making changes."))
             .build();
 
         // Official libadwaita 1.6+ ButtonRow at the bottom of the boxed list
         let add_folder_row = adw::ButtonRow::builder()
-            .title(&tr("Add Folder…"))
+            .title(tr("Add Folder…"))
             .start_icon_name("list-add-symbolic")
             .build();
 
@@ -1684,8 +1677,8 @@ impl FigmentWindow {
         let default_dirs = { self.catalog.read().unwrap().default_dirs.clone() };
         let existing_default_count = default_dirs.iter().filter(|d| d.exists()).count();
         let system_expander = adw::ExpanderRow::builder()
-            .title(&tr("System Font Folders"))
-            .subtitle(&tr_f(
+            .title(tr("System Font Folders"))
+            .subtitle(tr_f(
                 "{active} of {total} directories available",
                 &[
                     ("active", existing_default_count.to_string()),
@@ -1698,7 +1691,7 @@ impl FigmentWindow {
         for dir in default_dirs {
             let exists = dir.exists();
             let row = adw::ActionRow::builder()
-                .title(&dir.display().to_string())
+                .title(dir.display().to_string())
                 .subtitle_lines(1)
                 .build();
             if !exists {
@@ -1707,7 +1700,7 @@ impl FigmentWindow {
             } else {
                 let open_btn = gtk4::Button::builder()
                     .icon_name("folder-open-symbolic")
-                    .tooltip_text(&tr("Open Folder"))
+                    .tooltip_text(tr("Open Folder"))
                     .valign(gtk4::Align::Center)
                     .css_classes(["flat"])
                     .build();
@@ -1729,19 +1722,19 @@ impl FigmentWindow {
 
         // Technical details expander (port, indexed files count)
         let tech_expander = adw::ExpanderRow::builder()
-            .title(&tr("Technical Details"))
+            .title(tr("Technical Details"))
             .build();
         tech_expander.add_prefix(&gtk4::Image::from_icon_name("preferences-system-symbolic"));
 
         let endpoint_row = adw::ActionRow::builder()
-            .title(&tr("Local Endpoint"))
-            .subtitle(&format!("http://127.0.0.1:{PRIMARY_PORT}"))
+            .title(tr("Local Endpoint"))
+            .subtitle(format!("http://127.0.0.1:{PRIMARY_PORT}"))
             .css_classes(["property"])
             .build();
         tech_expander.add_row(&endpoint_row);
 
         let files_count_row = adw::ActionRow::builder()
-            .title(&tr("Indexed Font Files"))
+            .title(tr("Indexed Font Files"))
             .css_classes(["property"])
             .build();
         tech_expander.add_row(&files_count_row);
@@ -1851,7 +1844,7 @@ impl FigmentWindow {
 
         // Rebuild custom folder rows + keep AdwButtonRow cleanly pinned at the bottom
         let custom_rows: Rc<RefCell<Vec<gtk4::Widget>>> = Rc::new(RefCell::new(Vec::new()));
-        let rebuild_custom_rows: Rc<RefCell<Option<Rc<dyn Fn()>>>> = Rc::new(RefCell::new(None));
+        let rebuild_custom_rows: SharedCallback = Rc::new(RefCell::new(None));
 
         let rebuild_fn: Rc<dyn Fn()> = {
             let this = self.clone();
@@ -1899,7 +1892,7 @@ impl FigmentWindow {
                     if exists {
                         let open_btn = gtk4::Button::builder()
                             .icon_name("folder-open-symbolic")
-                            .tooltip_text(&tr("Open Folder"))
+                            .tooltip_text(tr("Open Folder"))
                             .valign(gtk4::Align::Center)
                             .css_classes(["flat"])
                             .build();
@@ -1918,7 +1911,7 @@ impl FigmentWindow {
 
                     let remove_btn = gtk4::Button::builder()
                         .icon_name("user-trash-symbolic")
-                        .tooltip_text(&tr("Remove Folder"))
+                        .tooltip_text(tr("Remove Folder"))
                         .valign(gtk4::Align::Center)
                         .css_classes(["flat"])
                         .build();
@@ -1959,7 +1952,7 @@ impl FigmentWindow {
             let rescan_add = run_dialog_rescan.clone();
             add_folder_row.connect_activated(move |_| {
                 let chooser = gtk4::FileDialog::builder()
-                    .title(&tr("Choose Font Folder"))
+                    .title(tr("Choose Font Folder"))
                     .modal(true)
                     .build();
                 let this_cb = this.clone();
@@ -1967,8 +1960,8 @@ impl FigmentWindow {
                 let rebuild_cb = rebuild_add.clone();
                 let rescan_cb = rescan_add.clone();
                 chooser.select_folder(Some(&this.window), gio::Cancellable::NONE, move |res| {
-                    if let Ok(file) = res {
-                        if let Some(path) = file.path() {
+                    if let Ok(file) = res
+                        && let Some(path) = file.path() {
                             if this_cb.app_config.borrow_mut().add_font_dir(path) {
                                 this_cb
                                     .font_watcher
@@ -1984,7 +1977,6 @@ impl FigmentWindow {
                                 );
                             }
                         }
-                    }
                 });
             });
         }
@@ -2034,7 +2026,7 @@ impl FigmentWindow {
                                     ("faces", faces.to_string()),
                                 ],
                             ))
-                            .button_label(&tr("Reload Tab"))
+                            .button_label(tr("Reload Tab"))
                             .action_name("win.reload-tab")
                             .timeout(6)
                             .build();
@@ -2135,12 +2127,11 @@ impl FigmentWindow {
         let n = self.tab_view.n_pages();
         for i in 0..n {
             let page = self.tab_view.nth_page(i);
-            if let Ok(wv) = page.child().downcast::<WebView>() {
-                if let Some(uri) = wv.uri() {
+            if let Ok(wv) = page.child().downcast::<WebView>()
+                && let Some(uri) = wv.uri() {
                     tabs.push(uri.to_string());
                     pinned_tabs.push(page.is_pinned());
                 }
-            }
         }
         let active_index = self
             .tab_view
@@ -2162,11 +2153,10 @@ impl FigmentWindow {
 }
 
 fn find_icon_image(widget: &gtk4::Widget, target_icon: &str) -> Option<gtk4::Image> {
-    if let Ok(img) = widget.clone().downcast::<gtk4::Image>() {
-        if img.icon_name().as_deref() == Some(target_icon) {
+    if let Ok(img) = widget.clone().downcast::<gtk4::Image>()
+        && img.icon_name().as_deref() == Some(target_icon) {
             return Some(img);
         }
-    }
     let mut child = widget.first_child();
     while let Some(c) = child {
         if let Some(found) = find_icon_image(&c, target_icon) {
@@ -2193,7 +2183,7 @@ fn build_font_browser_subpage(catalog: &SharedFontCatalog) -> adw::NavigationPag
     let header = adw::HeaderBar::new();
 
     let search_entry = gtk4::SearchEntry::builder()
-        .placeholder_text(&tr("Search fonts…"))
+        .placeholder_text(tr("Search fonts…"))
         .hexpand(true)
         .build();
     let search_clamp = adw::Clamp::builder()
@@ -2219,7 +2209,7 @@ fn build_font_browser_subpage(catalog: &SharedFontCatalog) -> adw::NavigationPag
             .subtitle_lines(1)
             .build();
         let count_lbl = gtk4::Label::builder()
-            .label(&styles.len().to_string())
+            .label(styles.len().to_string())
             .valign(gtk4::Align::Center)
             .css_classes(["caption", "dim-label"])
             .build();
@@ -2245,8 +2235,8 @@ fn build_font_browser_subpage(catalog: &SharedFontCatalog) -> adw::NavigationPag
 
     let empty_page = adw::StatusPage::builder()
         .icon_name("system-search-symbolic")
-        .title(&tr("No Matching Fonts"))
-        .description(&tr("Try a different search query."))
+        .title(tr("No Matching Fonts"))
+        .description(tr("Try a different search query."))
         .build();
 
     let content_stack = gtk4::Stack::new();
@@ -2274,7 +2264,7 @@ fn build_font_browser_subpage(catalog: &SharedFontCatalog) -> adw::NavigationPag
     toolbar.set_content(Some(&content_stack));
 
     adw::NavigationPage::builder()
-        .title(&tr("Available Local Fonts"))
+        .title(tr("Available Local Fonts"))
         .child(&toolbar)
         .build()
 }

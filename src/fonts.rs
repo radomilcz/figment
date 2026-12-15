@@ -97,15 +97,13 @@ impl FontCatalog {
         let mut total_faces = 0usize;
 
         for (idx, canonical) in candidate_files.into_iter().enumerate() {
-            if let Some(path_str) = canonical.to_str() {
-                if let Some(faces) = parse_font_file(&canonical) {
-                    if !faces.is_empty() {
+            if let Some(path_str) = canonical.to_str()
+                && let Some(faces) = parse_font_file(&canonical)
+                    && !faces.is_empty() {
                         total_faces += faces.len();
                         allowed_paths.insert(canonical.clone());
                         files.insert(path_str.to_string(), faces);
                     }
-                }
-            }
             on_progress(idx + 1, total);
         }
 
