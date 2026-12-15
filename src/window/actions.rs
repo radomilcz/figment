@@ -25,6 +25,15 @@ impl FigmentWindow {
             win.add_action(&act);
         }
 
+        // Desktop notification clicked: switch to the tab it came from (app-level,
+        // because GNOME notifications can only trigger `app.*` actions)
+        {
+            let this = self.clone();
+            let act = gio::SimpleAction::new("show-web-notification", None);
+            act.connect_activate(move |_, _| this.show_last_web_notification());
+            self.app.add_action(&act);
+        }
+
         // New tab
         {
             let this = self.clone();

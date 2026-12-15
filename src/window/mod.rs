@@ -33,6 +33,9 @@ use util::{
     sanitize_filename, unique_destination,
 };
 
+/// A tab and the Figma notification it raised.
+type PendingNotification = (glib::WeakRef<adw::TabPage>, webkit6::Notification);
+
 /// Mimics Chrome on Linux so Figma:
 /// 1. Queries the local font helper on http://127.0.0.1:44950 (Figma only uses that origin
 ///    for Chromium/Firefox; other browsers get https://figmadaemon.com:44960)
@@ -67,6 +70,9 @@ pub struct FigmentWindow {
     /// Last clipboard link offered in a toast, so the same link is not offered twice.
     offered_link: Rc<RefCell<Option<String>>>,
     zoom_reset_btn: gtk4::Button,
+    /// Tab and WebKit notification behind the latest desktop notification,
+    /// so clicking it can switch to that tab and tell Figma it was clicked.
+    last_web_notification: Rc<RefCell<Option<PendingNotification>>>,
 }
 
 impl FigmentWindow {
@@ -439,6 +445,7 @@ impl FigmentWindow {
             last_download_dir: Rc::new(RefCell::new(None)),
             offered_link: Rc::new(RefCell::new(None)),
             zoom_reset_btn,
+            last_web_notification: Rc::new(RefCell::new(None)),
         };
 
         this.setup_actions();
@@ -526,10 +533,19 @@ impl FigmentWindow {
             this_load.update_nav_sensitivity();
         });
 
-        // Forward Figma web notifications (mentions, comments) as native GNOME desktop notifications
+        // Forward Figma web notifications (mentions, comments) as native GNOME desktop
+        // notifications, and mark the tab they came from unless the user is looking at it
         let app_notif = self.app.clone();
         let cfg_notif = self.app_config.clone();
+        let page_notif_weak = page.downgrade();
+        let this_notif = self.clone();
         web_view.connect_show_notification(move |_, notif| {
+            let Some(page) = page_notif_weak.upgrade() else {
+                return true;
+            };
+            if !this_notif.is_page_in_view(&page) {
+                page.set_needs_attention(true);
+            }
             if !cfg_notif.borrow().notifications {
                 return true;
             }
@@ -542,6 +558,9 @@ impl FigmentWindow {
             if let Some(b) = body {
                 g_notif.set_body(Some(&b));
             }
+            g_notif.set_default_action("app.show-web-notification");
+            *this_notif.last_web_notification.borrow_mut() =
+                Some((page.downgrade(), notif.clone()));
             app_notif.send_notification(Some("figment-web-notification"), &g_notif);
             true
         });
@@ -738,6 +757,9 @@ impl FigmentWindow {
         let this_focus = self.clone();
         self.window.connect_is_active_notify(move |win| {
             if win.is_active() {
+                if let Some(page) = this_focus.tab_view.selected_page() {
+                    page.set_needs_attention(false);
+                }
                 this_focus.offer_clipboard_link();
             }
         });
@@ -746,6 +768,9 @@ impl FigmentWindow {
         let this_sel = self.clone();
         self.tab_view.connect_selected_page_notify(move |tv| {
             if let Some(page) = tv.selected_page() {
+                if this_sel.window.is_active() {
+                    page.set_needs_attention(false);
+                }
                 let title = page.title();
                 if title.is_empty() || title == "Figma" {
                     this_sel.window.set_title(Some("Figment"));
@@ -952,6 +977,23 @@ impl FigmentWindow {
             .timeout(10)
             .build();
         self.toast_overlay.add_toast(toast);
+    }
+
+    /// True when the page is the selected tab of the focused window, i.e. the user sees it.
+    fn is_page_in_view(&self, page: &adw::TabPage) -> bool {
+        self.window.is_active() && self.tab_view.selected_page().as_ref() == Some(page)
+    }
+
+    /// Clicking a desktop notification: bring up its tab and let Figma react to the click.
+    fn show_last_web_notification(&self) {
+        let last = self.last_web_notification.borrow_mut().take();
+        if let Some((page, notif)) = last {
+            if let Some(page) = page.upgrade() {
+                self.tab_view.set_selected_page(&page);
+            }
+            notif.clicked();
+        }
+        self.window.present();
     }
 
     fn context_or_selected_page(&self) -> Option<adw::TabPage> {
