@@ -69,10 +69,7 @@ impl SplashOverlay {
                 let size = (width.min(height) as f64).max(1.0);
                 let scale = size / 128.0;
                 cr.save().ok();
-                cr.translate(
-                    (width as f64 - size) * 0.5,
-                    (height as f64 - size) * 0.5,
-                );
+                cr.translate((width as f64 - size) * 0.5, (height as f64 - size) * 0.5);
                 cr.scale(scale, scale);
                 draw_animated_toucan(cr, t);
                 cr.restore().ok();
@@ -340,8 +337,7 @@ pub fn create_about_toucan(size: i32, dialog: &impl IsA<gtk4::Widget>) -> gtk4::
                             target_ref: &Rc<Cell<(f64, f64)>>,
                             x: f64,
                             y: f64| {
-        let Some(pt) =
-            src.compute_point(canvas_ref, &graphene::Point::new(x as f32, y as f32))
+        let Some(pt) = src.compute_point(canvas_ref, &graphene::Point::new(x as f32, y as f32))
         else {
             return;
         };
@@ -435,7 +431,10 @@ pub fn create_about_toucan(size: i32, dialog: &impl IsA<gtk4::Widget>) -> gtk4::
         let last_t = last_tick.clone();
         canvas.add_tick_callback(move |area, _clock| {
             let now = Instant::now();
-            let dt = now.duration_since(last_t.get()).as_secs_f64().clamp(0.001, 0.05);
+            let dt = now
+                .duration_since(last_t.get())
+                .as_secs_f64()
+                .clamp(0.001, 0.05);
             last_t.set(now);
 
             let mut dirty = false;

@@ -40,7 +40,9 @@ impl AgentResponse {
 
 fn read_catalog(catalog: &SharedFontCatalog) -> RwLockReadGuard<'_, FontCatalog> {
     // A panic while rescanning must not take the font agent down with it.
-    catalog.read().unwrap_or_else(|poisoned| poisoned.into_inner())
+    catalog
+        .read()
+        .unwrap_or_else(|poisoned| poisoned.into_inner())
 }
 
 /// Implements the Figma font-agent protocol (`/figma/version`, `/figma/font-files`,
@@ -298,7 +300,9 @@ mod tests {
         assert_eq!(reply.status, 200);
         let v = json(&reply);
         assert_eq!(v["version"], AGENT_VERSION);
-        let files = v["fontFiles"].as_object().expect("fontFiles must be an object");
+        let files = v["fontFiles"]
+            .as_object()
+            .expect("fontFiles must be an object");
         assert!(!files.is_empty());
         for faces in files.values() {
             for face in faces.as_array().unwrap() {
@@ -339,7 +343,10 @@ mod tests {
         let font_path = first_font_path(&catalog);
         let font_dir = std::path::Path::new(&font_path).parent().unwrap();
         let sneaky = format!("{}/../../../../../../../etc/passwd", font_dir.display());
-        assert!(fs::canonicalize(&sneaky).is_ok(), "traversal path must resolve");
+        assert!(
+            fs::canonicalize(&sneaky).is_ok(),
+            "traversal path must resolve"
+        );
         let reply = handle_bridge_request(&font_file_url(&sneaky), &catalog);
         assert_eq!(reply.status, 403);
     }

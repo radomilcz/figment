@@ -27,7 +27,11 @@ impl FigmentWindow {
 
         // Language selector (Follow System + native language names)
         let lang_items: Vec<String> = std::iter::once(tr("Follow System"))
-            .chain(AVAILABLE_LANGUAGES.iter().map(|(_, native)| (*native).to_string()))
+            .chain(
+                AVAILABLE_LANGUAGES
+                    .iter()
+                    .map(|(_, native)| (*native).to_string()),
+            )
             .collect();
         let lang_refs: Vec<&str> = lang_items.iter().map(|s| s.as_str()).collect();
         let lang_model = gtk4::StringList::new(&lang_refs);
@@ -161,7 +165,9 @@ impl FigmentWindow {
 
         let notifications_row = adw::SwitchRow::builder()
             .title(tr("Desktop Notifications"))
-            .subtitle(tr("Show Figma mentions and comments as GNOME notifications"))
+            .subtitle(tr(
+                "Show Figma mentions and comments as GNOME notifications",
+            ))
             .active(self.app_config.borrow().notifications)
             .build();
         {
@@ -232,14 +238,15 @@ impl FigmentWindow {
                 let refresh_cb = refresh.clone();
                 chooser.select_folder(Some(&this.window), gio::Cancellable::NONE, move |res| {
                     if let Ok(file) = res
-                        && let Some(path) = file.path() {
-                            {
-                                let mut cfg = cfg_cb.borrow_mut();
-                                cfg.download_dir = Some(path);
-                                cfg.save();
-                            }
-                            refresh_cb();
+                        && let Some(path) = file.path()
+                    {
+                        {
+                            let mut cfg = cfg_cb.borrow_mut();
+                            cfg.download_dir = Some(path);
+                            cfg.save();
                         }
+                        refresh_cb();
+                    }
                 });
             });
         }
@@ -266,7 +273,9 @@ impl FigmentWindow {
 
         let cache_row = adw::ActionRow::builder()
             .title(tr("Cache"))
-            .subtitle(tr("Clears temporary files without signing you out of Figma"))
+            .subtitle(tr(
+                "Clears temporary files without signing you out of Figma",
+            ))
             .build();
         let clear_cache_btn = gtk4::Button::builder()
             .label(tr("Clear"))
@@ -539,10 +548,7 @@ impl FigmentWindow {
                         bar_prog.set_fraction(frac);
                         f_row_prog.set_subtitle(&tr_f(
                             "Scanning local fonts… {done} / {total}",
-                            &[
-                                ("done", done.to_string()),
-                                ("total", total.to_string()),
-                            ],
+                            &[("done", done.to_string()), ("total", total.to_string())],
                         ));
                     },
                     move |families, faces| {
@@ -612,10 +618,7 @@ impl FigmentWindow {
                     let subtitle = if exists {
                         dir.display().to_string()
                     } else {
-                        tr_f(
-                            "{path} (not found)",
-                            &[("path", dir.display().to_string())],
-                        )
+                        tr_f("{path} (not found)", &[("path", dir.display().to_string())])
                     };
 
                     let row = adw::ActionRow::builder()
@@ -705,22 +708,23 @@ impl FigmentWindow {
                 let rescan_cb = rescan_add.clone();
                 chooser.select_folder(Some(&this.window), gio::Cancellable::NONE, move |res| {
                     if let Ok(file) = res
-                        && let Some(path) = file.path() {
-                            if this_cb.app_config.borrow_mut().add_font_dir(path) {
-                                this_cb
-                                    .font_watcher
-                                    .update_dirs(&this_cb.app_config.borrow().custom_font_dirs);
-                                rebuild_cb();
-                                rescan_cb();
-                            } else {
-                                dlg_cb.add_toast(
-                                    adw::Toast::builder()
-                                        .title(tr("This folder is already watched"))
-                                        .timeout(3)
-                                        .build(),
-                                );
-                            }
+                        && let Some(path) = file.path()
+                    {
+                        if this_cb.app_config.borrow_mut().add_font_dir(path) {
+                            this_cb
+                                .font_watcher
+                                .update_dirs(&this_cb.app_config.borrow().custom_font_dirs);
+                            rebuild_cb();
+                            rescan_cb();
+                        } else {
+                            dlg_cb.add_toast(
+                                adw::Toast::builder()
+                                    .title(tr("This folder is already watched"))
+                                    .timeout(3)
+                                    .build(),
+                            );
                         }
+                    }
                 });
             });
         }

@@ -60,9 +60,10 @@ fn locale_dir() -> Option<PathBuf> {
     }
     candidates.push(Path::new(env!("CARGO_MANIFEST_DIR")).join("po/.build"));
     if let Ok(exe) = std::env::current_exe()
-        && let Some(prefix) = exe.parent().and_then(|p| p.parent()) {
-            candidates.push(prefix.join("share/locale"));
-        }
+        && let Some(prefix) = exe.parent().and_then(|p| p.parent())
+    {
+        candidates.push(prefix.join("share/locale"));
+    }
     candidates.push(PathBuf::from("/usr/local/share/locale"));
     candidates.push(PathBuf::from("/usr/share/locale"));
 

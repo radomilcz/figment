@@ -54,11 +54,12 @@ impl FigmentWindow {
             act.connect_activate(move |_, _| {
                 let n = tv.n_pages();
                 if n > 1
-                    && let Some(cur) = tv.selected_page() {
-                        let pos = tv.page_position(&cur);
-                        let next = (pos + 1) % n;
-                        tv.set_selected_page(&tv.nth_page(next));
-                    }
+                    && let Some(cur) = tv.selected_page()
+                {
+                    let pos = tv.page_position(&cur);
+                    let next = (pos + 1) % n;
+                    tv.set_selected_page(&tv.nth_page(next));
+                }
             });
             win.add_action(&act);
         }
@@ -68,11 +69,12 @@ impl FigmentWindow {
             act.connect_activate(move |_, _| {
                 let n = tv.n_pages();
                 if n > 1
-                    && let Some(cur) = tv.selected_page() {
-                        let pos = tv.page_position(&cur);
-                        let prev = (pos - 1 + n) % n;
-                        tv.set_selected_page(&tv.nth_page(prev));
-                    }
+                    && let Some(cur) = tv.selected_page()
+                {
+                    let pos = tv.page_position(&cur);
+                    let prev = (pos - 1 + n) % n;
+                    tv.set_selected_page(&tv.nth_page(prev));
+                }
             });
             win.add_action(&act);
         }
@@ -185,9 +187,10 @@ impl FigmentWindow {
             let act = gio::SimpleAction::new("toggle-inspector", None);
             act.connect_activate(move |_, _| {
                 if let Some(wv) = this.active_webview()
-                    && let Some(insp) = wv.inspector() {
-                        insp.show();
-                    }
+                    && let Some(insp) = wv.inspector()
+                {
+                    insp.show();
+                }
             });
             win.add_action(&act);
         }
@@ -279,10 +282,11 @@ impl FigmentWindow {
             act.connect_activate(move |_, _| {
                 if let Some(page) = this.context_or_selected_page()
                     && let Ok(wv) = page.child().downcast::<WebView>()
-                        && let Some(uri) = wv.uri() {
-                            this.copy_text_to_clipboard(uri.as_str());
-                            this.show_toast(&tr("Link copied to clipboard"));
-                        }
+                    && let Some(uri) = wv.uri()
+                {
+                    this.copy_text_to_clipboard(uri.as_str());
+                    this.show_toast(&tr("Link copied to clipboard"));
+                }
             });
             win.add_action(&act);
         }
@@ -357,11 +361,26 @@ impl FigmentWindow {
         let dialog = adw::ShortcutsDialog::new();
 
         let sec_tabs = adw::ShortcutsSection::new(Some(&tr("Tabs")));
-        sec_tabs.add(adw::ShortcutsItem::from_action(&tr("New Tab"), "win.new-tab"));
-        sec_tabs.add(adw::ShortcutsItem::from_action(&tr("Close Tab"), "win.close-tab"));
-        sec_tabs.add(adw::ShortcutsItem::from_action(&tr("Next Tab"), "win.next-tab"));
-        sec_tabs.add(adw::ShortcutsItem::from_action(&tr("Previous Tab"), "win.prev-tab"));
-        sec_tabs.add(adw::ShortcutsItem::new(&tr("Switch to Tab 1–9"), "<Primary>1...9"));
+        sec_tabs.add(adw::ShortcutsItem::from_action(
+            &tr("New Tab"),
+            "win.new-tab",
+        ));
+        sec_tabs.add(adw::ShortcutsItem::from_action(
+            &tr("Close Tab"),
+            "win.close-tab",
+        ));
+        sec_tabs.add(adw::ShortcutsItem::from_action(
+            &tr("Next Tab"),
+            "win.next-tab",
+        ));
+        sec_tabs.add(adw::ShortcutsItem::from_action(
+            &tr("Previous Tab"),
+            "win.prev-tab",
+        ));
+        sec_tabs.add(adw::ShortcutsItem::new(
+            &tr("Switch to Tab 1–9"),
+            "<Primary>1...9",
+        ));
         sec_tabs.add(adw::ShortcutsItem::from_action(
             &tr("Tab Overview"),
             "win.tab-overview",
@@ -370,17 +389,41 @@ impl FigmentWindow {
 
         let sec_nav = adw::ShortcutsSection::new(Some(&tr("Navigation")));
         sec_nav.add(adw::ShortcutsItem::from_action(&tr("Back"), "win.go-back"));
-        sec_nav.add(adw::ShortcutsItem::from_action(&tr("Forward"), "win.go-forward"));
-        sec_nav.add(adw::ShortcutsItem::from_action(&tr("Reload Tab"), "win.reload-tab"));
-        sec_nav.add(adw::ShortcutsItem::from_action(&tr("Figma Home"), "win.go-home"));
-        sec_nav.add(adw::ShortcutsItem::from_action(&tr("Copy Link"), "win.copy-url"));
+        sec_nav.add(adw::ShortcutsItem::from_action(
+            &tr("Forward"),
+            "win.go-forward",
+        ));
+        sec_nav.add(adw::ShortcutsItem::from_action(
+            &tr("Reload Tab"),
+            "win.reload-tab",
+        ));
+        sec_nav.add(adw::ShortcutsItem::from_action(
+            &tr("Figma Home"),
+            "win.go-home",
+        ));
+        sec_nav.add(adw::ShortcutsItem::from_action(
+            &tr("Copy Link"),
+            "win.copy-url",
+        ));
         dialog.add(sec_nav);
 
         let sec_view = adw::ShortcutsSection::new(Some(&tr("View & Fonts")));
-        sec_view.add(adw::ShortcutsItem::from_action(&tr("Zoom In"), "win.zoom-in"));
-        sec_view.add(adw::ShortcutsItem::from_action(&tr("Zoom Out"), "win.zoom-out"));
-        sec_view.add(adw::ShortcutsItem::from_action(&tr("Reset Zoom"), "win.zoom-reset"));
-        sec_view.add(adw::ShortcutsItem::from_action(&tr("Fullscreen"), "win.toggle-fullscreen"));
+        sec_view.add(adw::ShortcutsItem::from_action(
+            &tr("Zoom In"),
+            "win.zoom-in",
+        ));
+        sec_view.add(adw::ShortcutsItem::from_action(
+            &tr("Zoom Out"),
+            "win.zoom-out",
+        ));
+        sec_view.add(adw::ShortcutsItem::from_action(
+            &tr("Reset Zoom"),
+            "win.zoom-reset",
+        ));
+        sec_view.add(adw::ShortcutsItem::from_action(
+            &tr("Fullscreen"),
+            "win.toggle-fullscreen",
+        ));
         sec_view.add(adw::ShortcutsItem::from_action(
             &tr("Preferences"),
             "win.show-preferences",
@@ -397,9 +440,10 @@ impl FigmentWindow {
 
 fn find_icon_image(widget: &gtk4::Widget, target_icon: &str) -> Option<gtk4::Image> {
     if let Ok(img) = widget.clone().downcast::<gtk4::Image>()
-        && img.icon_name().as_deref() == Some(target_icon) {
-            return Some(img);
-        }
+        && img.icon_name().as_deref() == Some(target_icon)
+    {
+        return Some(img);
+    }
     let mut child = widget.first_child();
     while let Some(c) = child {
         if let Some(found) = find_icon_image(&c, target_icon) {

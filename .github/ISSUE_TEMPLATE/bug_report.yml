@@ -1,0 +1,45 @@
+name: Bug report
+description: Something in Figment does not work as expected
+labels: [bug]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened?
+      description: What did you do, what did you expect, and what happened instead?
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Figment version
+      description: Menu → About Figment
+      placeholder: "0.3.0"
+    validations:
+      required: true
+  - type: input
+    id: distro
+    attributes:
+      label: Distribution and desktop
+      placeholder: "Fedora 45 Workstation, GNOME 49"
+    validations:
+      required: true
+  - type: dropdown
+    id: install
+    attributes:
+      label: How did you install Figment?
+      options:
+        - ./install.sh from source
+        - RPM / COPR
+        - Flatpak
+        - Other
+    validations:
+      required: true
+  - type: textarea
+    id: log
+    attributes:
+      label: Debug log
+      description: |
+        For font or page problems, run `pkill -x figment; FIGMENT_DEBUG=1 figment` in a terminal,
+        reproduce the problem, and paste the output here.
+      render: text

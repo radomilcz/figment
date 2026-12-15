@@ -1,0 +1,16 @@
+version: 2
+updates:
+  - package-ecosystem: cargo
+    directory: /
+    schedule:
+      interval: weekly
+    groups:
+      gtk-rs:
+        patterns: ["gtk4", "libadwaita", "webkit6", "glib*", "gio*"]
+      everything-else:
+        patterns: ["*"]
+        exclude-patterns: ["gtk4", "libadwaita", "webkit6", "glib*", "gio*"]
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: monthly

@@ -99,11 +99,12 @@ impl FontCatalog {
         for (idx, canonical) in candidate_files.into_iter().enumerate() {
             if let Some(path_str) = canonical.to_str()
                 && let Some(faces) = parse_font_file(&canonical)
-                    && !faces.is_empty() {
-                        total_faces += faces.len();
-                        allowed_paths.insert(canonical.clone());
-                        files.insert(path_str.to_string(), faces);
-                    }
+                && !faces.is_empty()
+            {
+                total_faces += faces.len();
+                allowed_paths.insert(canonical.clone());
+                files.insert(path_str.to_string(), faces);
+            }
             on_progress(idx + 1, total);
         }
 
@@ -215,21 +216,16 @@ fn parse_font_file(path: &Path) -> Option<Vec<FigmaFontFace>> {
 }
 
 fn extract_face_entries(face: &Face<'_>, modified_at: u64) -> Vec<FigmaFontFace> {
-    let Some(family) = get_name(face, name_id::TYPOGRAPHIC_FAMILY)
-        .or_else(|| get_name(face, name_id::FAMILY))
+    let Some(family) =
+        get_name(face, name_id::TYPOGRAPHIC_FAMILY).or_else(|| get_name(face, name_id::FAMILY))
     else {
         return Vec::new();
     };
     let style = get_name(face, name_id::TYPOGRAPHIC_SUBFAMILY)
         .or_else(|| get_name(face, name_id::SUBFAMILY))
         .unwrap_or_else(|| "Regular".to_string());
-    let postscript = get_name(face, name_id::POST_SCRIPT_NAME).unwrap_or_else(|| {
-        format!(
-            "{}-{}",
-            family.replace(' ', ""),
-            style.replace(' ', "")
-        )
-    });
+    let postscript = get_name(face, name_id::POST_SCRIPT_NAME)
+        .unwrap_or_else(|| format!("{}-{}", family.replace(' ', ""), style.replace(' ', "")));
 
     let weight = face.weight().to_number();
     let stretch = face.width().to_number();

@@ -17,7 +17,7 @@ jobs:
       - name: Install build dependencies
         run: |
           dnf install -y \
-            rust cargo clippy gcc pkgconf-pkg-config \
+            rust cargo clippy rustfmt gcc pkgconf-pkg-config \
             gtk4-devel libadwaita-devel webkitgtk6.0-devel \
             gettext desktop-file-utils appstream \
             dejavu-sans-fonts
@@ -33,6 +33,9 @@ jobs:
         run: |
           desktop-file-validate data/io.github.radomilcz.Figment.desktop
           appstreamcli validate --no-net data/io.github.radomilcz.Figment.metainfo.xml
+
+      - name: Check formatting
+        run: cargo fmt --check
 
       - name: Run unit tests
         run: cargo test --locked

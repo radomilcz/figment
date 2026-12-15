@@ -62,7 +62,10 @@ fn main() -> glib::ExitCode {
     app.set_accels_for_action("win.zoom-reset", &["<Primary>0"]);
 
     for idx in 1..=9 {
-        app.set_accels_for_action(&format!("win.select-tab-{idx}"), &[&format!("<Primary>{idx}")]);
+        app.set_accels_for_action(
+            &format!("win.select-tab-{idx}"),
+            &[&format!("<Primary>{idx}")],
+        );
     }
 
     let main_win: Rc<RefCell<Option<FigmentWindow>>> = Rc::new(RefCell::new(None));

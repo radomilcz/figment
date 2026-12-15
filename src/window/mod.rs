@@ -32,8 +32,7 @@ use util::{clean_figma_title, is_auth_url, is_figma_url, sanitize_filename, uniq
 ///    for Chromium/Firefox; other browsers get https://figmadaemon.com:44960)
 /// 2. Shows Linux/Windows-style Ctrl shortcuts instead of macOS Cmd shortcuts
 /// 3. Passes Google OAuth / SSO checks cleanly
-const FIGMA_USER_AGENT: &str =
-    "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/134.0.0.0 Safari/537.36";
+const FIGMA_USER_AGENT: &str = "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/134.0.0.0 Safari/537.36";
 
 #[derive(Clone)]
 pub struct FigmentWindow {
@@ -469,10 +468,9 @@ impl FigmentWindow {
             if let Some(page) = page_load_weak.upgrade() {
                 page.set_loading(loading);
             }
-            if !loading
-                && let Some(sp) = &this_load.splash {
-                    sp.mark_page_ready();
-                }
+            if !loading && let Some(sp) = &this_load.splash {
+                sp.mark_page_ready();
+            }
             this_load.update_nav_sensitivity();
         });
 
@@ -483,7 +481,10 @@ impl FigmentWindow {
             if !cfg_notif.borrow().notifications {
                 return true;
             }
-            let title = notif.title().map(|s| s.to_string()).unwrap_or_else(|| "Figment".into());
+            let title = notif
+                .title()
+                .map(|s| s.to_string())
+                .unwrap_or_else(|| "Figment".into());
             let body = notif.body().map(|s| s.to_string());
             let g_notif = gio::Notification::new(&title);
             if let Some(b) = body {
@@ -552,9 +553,10 @@ impl FigmentWindow {
                 let popup_win_title = popup_win.clone();
                 popup_wv.connect_title_notify(move |wv| {
                     if let Some(t) = wv.title()
-                        && !t.is_empty() {
-                            popup_win_title.set_title(Some(&t));
-                        }
+                        && !t.is_empty()
+                    {
+                        popup_win_title.set_title(Some(&t));
+                    }
                 });
 
                 return Some(popup_wv.upcast::<gtk4::Widget>());
@@ -575,46 +577,47 @@ impl FigmentWindow {
 
     fn setup_downloads(&self) {
         let this = self.clone();
-        self.network_session.connect_download_started(move |_, download| {
-            let this_dec = this.clone();
-            download.connect_decide_destination(move |dl, suggested_name| {
-                let dl_dir = this_dec
-                    .app_config
-                    .borrow()
-                    .download_dir
-                    .clone()
-                    .filter(|d| d.exists() || std::fs::create_dir_all(d).is_ok())
-                    .or_else(dirs::download_dir)
-                    .unwrap_or_else(app_data_dir);
-                let _ = std::fs::create_dir_all(&dl_dir);
-                let safe_name = sanitize_filename(suggested_name);
-                let dest = unique_destination(&dl_dir, &safe_name);
-                if let Ok(file_uri) = Url::from_file_path(&dest) {
-                    dl.set_destination(file_uri.as_str());
-                    *this_dec.last_download_dir.borrow_mut() = Some(dl_dir);
-                    return true;
-                }
-                false
-            });
+        self.network_session
+            .connect_download_started(move |_, download| {
+                let this_dec = this.clone();
+                download.connect_decide_destination(move |dl, suggested_name| {
+                    let dl_dir = this_dec
+                        .app_config
+                        .borrow()
+                        .download_dir
+                        .clone()
+                        .filter(|d| d.exists() || std::fs::create_dir_all(d).is_ok())
+                        .or_else(dirs::download_dir)
+                        .unwrap_or_else(app_data_dir);
+                    let _ = std::fs::create_dir_all(&dl_dir);
+                    let safe_name = sanitize_filename(suggested_name);
+                    let dest = unique_destination(&dl_dir, &safe_name);
+                    if let Ok(file_uri) = Url::from_file_path(&dest) {
+                        dl.set_destination(file_uri.as_str());
+                        *this_dec.last_download_dir.borrow_mut() = Some(dl_dir);
+                        return true;
+                    }
+                    false
+                });
 
-            let this_fin = this.clone();
-            download.connect_finished(move |dl| {
-                let fname = dl
-                    .destination()
-                    .and_then(|u| Url::parse(&u).ok())
-                    .and_then(|u| u.to_file_path().ok())
-                    .and_then(|p| p.file_name().map(|s| s.to_string_lossy().into_owned()))
-                    .unwrap_or_else(|| tr("file"));
+                let this_fin = this.clone();
+                download.connect_finished(move |dl| {
+                    let fname = dl
+                        .destination()
+                        .and_then(|u| Url::parse(&u).ok())
+                        .and_then(|u| u.to_file_path().ok())
+                        .and_then(|p| p.file_name().map(|s| s.to_string_lossy().into_owned()))
+                        .unwrap_or_else(|| tr("file"));
 
-                let toast = adw::Toast::builder()
-                    .title(tr_f("Saved: {filename}", &[("filename", fname)]))
-                    .button_label(tr("Open Folder"))
-                    .action_name("win.open-downloads")
-                    .timeout(5)
-                    .build();
-                this_fin.toast_overlay.add_toast(toast);
+                    let toast = adw::Toast::builder()
+                        .title(tr_f("Saved: {filename}", &[("filename", fname)]))
+                        .button_label(tr("Open Folder"))
+                        .action_name("win.open-downloads")
+                        .timeout(5)
+                        .build();
+                    this_fin.toast_overlay.add_toast(toast);
+                });
             });
-        });
     }
 
     fn setup_signals(&self) {
@@ -626,7 +629,9 @@ impl FigmentWindow {
                 if title.is_empty() || title == "Figma" {
                     this_sel.window.set_title(Some("Figment"));
                 } else {
-                    this_sel.window.set_title(Some(&format!("{title} – Figment")));
+                    this_sel
+                        .window
+                        .set_title(Some(&format!("{title} – Figment")));
                 }
             } else {
                 this_sel.window.set_title(Some("Figment"));
@@ -636,9 +641,8 @@ impl FigmentWindow {
 
         // Open overview "+" new tab
         let this_ov = self.clone();
-        self.tab_overview.connect_create_tab(move |_| {
-            this_ov.open_tab(DEFAULT_FIGMA_URL, true)
-        });
+        self.tab_overview
+            .connect_create_tab(move |_| this_ov.open_tab(DEFAULT_FIGMA_URL, true));
 
         // If user closes the last tab, open a fresh home tab instead of empty void
         let this_close = self.clone();
@@ -734,10 +738,7 @@ impl FigmentWindow {
                 this_prog.font_scan_bar.set_fraction(frac);
                 this_prog.font_scan_label.set_text(&tr_f(
                     "Scanning local fonts… {done} / {total}",
-                    &[
-                        ("done", done.to_string()),
-                        ("total", total.to_string()),
-                    ],
+                    &[("done", done.to_string()), ("total", total.to_string())],
                 ));
             },
             move |families, faces| {
@@ -753,12 +754,9 @@ impl FigmentWindow {
                 this_done.show_toast(&msg);
 
                 let rev = this_done.font_scan_revealer.clone();
-                glib::timeout_add_local_once(
-                    std::time::Duration::from_millis(750),
-                    move || {
-                        rev.set_reveal_child(false);
-                    },
-                );
+                glib::timeout_add_local_once(std::time::Duration::from_millis(750), move || {
+                    rev.set_reveal_child(false);
+                });
             },
         );
         if started {
@@ -845,8 +843,7 @@ impl FigmentWindow {
             self.forward_btn.set_sensitive(wv.can_go_forward());
             if wv.is_loading() {
                 self.reload_btn.set_icon_name("process-stop-symbolic");
-                self.reload_btn
-                    .set_tooltip_text(Some(&tr("Stop Loading")));
+                self.reload_btn.set_tooltip_text(Some(&tr("Stop Loading")));
             } else {
                 self.reload_btn.set_icon_name("view-refresh-symbolic");
                 self.reload_btn
@@ -870,10 +867,11 @@ impl FigmentWindow {
         for i in 0..n {
             let page = self.tab_view.nth_page(i);
             if let Ok(wv) = page.child().downcast::<WebView>()
-                && let Some(uri) = wv.uri() {
-                    tabs.push(uri.to_string());
-                    pinned_tabs.push(page.is_pinned());
-                }
+                && let Some(uri) = wv.uri()
+            {
+                tabs.push(uri.to_string());
+                pinned_tabs.push(page.is_pinned());
+            }
         }
         let active_index = self
             .tab_view
@@ -932,4 +930,3 @@ fn install_compact_css() {
         );
     }
 }
-

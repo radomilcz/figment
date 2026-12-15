@@ -97,7 +97,12 @@ fn create_watcher(tx: Sender<()>) -> Option<RecommendedWatcher> {
         let has_font = ev.paths.iter().any(|p| {
             p.extension()
                 .and_then(|e| e.to_str())
-                .map(|ext| matches!(ext.to_ascii_lowercase().as_str(), "ttf" | "otf" | "ttc" | "otc"))
+                .map(|ext| {
+                    matches!(
+                        ext.to_ascii_lowercase().as_str(),
+                        "ttf" | "otf" | "ttc" | "otc"
+                    )
+                })
                 .unwrap_or(false)
                 || p.is_dir()
         });
