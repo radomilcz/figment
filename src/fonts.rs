@@ -3,25 +3,46 @@ use std::collections::{BTreeMap, HashSet};
 use std::fs;
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, RwLock};
-use ttf_parser::{Face, name_id};
+use std::time::UNIX_EPOCH;
+use ttf_parser::{Face, Tag, name_id};
 use walkdir::WalkDir;
+
+pub const AGENT_VERSION: u32 = 23;
+pub const AGENT_PACKAGE: &str = "125.9.10";
+
+#[derive(Debug, Clone, Serialize)]
+pub struct VariationAxis {
+    pub tag: String,
+    pub name: String,
+    pub value: f32,
+    pub min: f32,
+    pub max: f32,
+    pub default: f32,
+    pub hidden: bool,
+}
 
 #[derive(Debug, Clone, Serialize)]
 pub struct FigmaFontFace {
     pub family: String,
-    pub id: String,
-    pub italic: bool,
-    pub postscript: String,
-    pub stretch: u16,
     pub style: String,
+    pub postscript: String,
     pub weight: u16,
+    pub stretch: u16,
+    pub italic: bool,
+    #[serde(rename = "variationAxes", skip_serializing_if = "Option::is_none")]
+    pub variation_axes: Option<Vec<VariationAxis>>,
+    pub modified_at: u64,
+    pub user_installed: bool,
 }
 
 #[derive(Debug, Clone, Serialize)]
 pub struct FontFilesResponse {
-    pub version: u32,
     #[serde(rename = "fontFiles")]
     pub font_files: BTreeMap<String, Vec<FigmaFontFace>>,
+    pub modified_at: Option<u64>,
+    pub modified_fonts: Option<BTreeMap<String, Vec<FigmaFontFace>>>,
+    pub package: String,
+    pub version: u32,
 }
 
 #[derive(Debug, Default)]
@@ -98,8 +119,11 @@ impl FontCatalog {
 
     pub fn to_response(&self) -> FontFilesResponse {
         FontFilesResponse {
-            version: 4,
             font_files: self.files.clone(),
+            modified_at: None,
+            modified_fonts: None,
+            package: AGENT_PACKAGE.to_string(),
+            version: AGENT_VERSION,
         }
     }
 
@@ -172,6 +196,13 @@ fn is_font_extension(path: &Path) -> bool {
 }
 
 fn parse_font_file(path: &Path) -> Option<Vec<FigmaFontFace>> {
+    let modified_at = fs::metadata(path)
+        .ok()
+        .and_then(|m| m.modified().ok())
+        .and_then(|t| t.duration_since(UNIX_EPOCH).ok())
+        .map(|d| d.as_secs())
+        .unwrap_or(0);
+
     let data = fs::read(path).ok()?;
     let count = ttf_parser::fonts_in_collection(&data).unwrap_or(1);
     let mut out = Vec::with_capacity(count as usize);
@@ -180,17 +211,17 @@ fn parse_font_file(path: &Path) -> Option<Vec<FigmaFontFace>> {
         let Ok(face) = Face::parse(&data, idx) else {
             continue;
         };
-        let Some(meta) = extract_face_meta(&face) else {
-            continue;
-        };
-        out.push(meta);
+        out.extend(extract_face_entries(&face, modified_at));
     }
     Some(out)
 }
 
-fn extract_face_meta(face: &Face<'_>) -> Option<FigmaFontFace> {
-    let family = get_name(face, name_id::TYPOGRAPHIC_FAMILY)
-        .or_else(|| get_name(face, name_id::FAMILY))?;
+fn extract_face_entries(face: &Face<'_>, modified_at: u64) -> Vec<FigmaFontFace> {
+    let Some(family) = get_name(face, name_id::TYPOGRAPHIC_FAMILY)
+        .or_else(|| get_name(face, name_id::FAMILY))
+    else {
+        return Vec::new();
+    };
     let style = get_name(face, name_id::TYPOGRAPHIC_SUBFAMILY)
         .or_else(|| get_name(face, name_id::SUBFAMILY))
         .unwrap_or_else(|| "Regular".to_string());
@@ -206,15 +237,176 @@ fn extract_face_meta(face: &Face<'_>) -> Option<FigmaFontFace> {
     let stretch = face.width().to_number();
     let italic = face.is_italic() || face.is_oblique();
 
-    Some(FigmaFontFace {
-        id: family.clone(),
-        family,
-        italic,
-        postscript,
-        stretch,
+    let axes: Vec<VariationAxis> = face
+        .variation_axes()
+        .into_iter()
+        .map(|ax| {
+            let tag = ax.tag.to_string();
+            let name = get_name(face, ax.name_id).unwrap_or_else(|| tag.clone());
+            VariationAxis {
+                tag,
+                name,
+                value: ax.def_value,
+                min: ax.min_value,
+                max: ax.max_value,
+                default: ax.def_value,
+                hidden: ax.hidden,
+            }
+        })
+        .collect();
+
+    let base = FigmaFontFace {
+        family: family.clone(),
         style,
+        postscript,
         weight,
-    })
+        stretch,
+        italic,
+        variation_axes: if axes.is_empty() { None } else { Some(axes) },
+        modified_at,
+        user_installed: true,
+    };
+
+    if base.variation_axes.is_none() {
+        return vec![base];
+    }
+
+    let instances = parse_fvar_named_instances(face);
+    if instances.is_empty() {
+        return vec![base];
+    }
+
+    instances
+        .into_iter()
+        .map(|inst| {
+            let mut entry = base.clone();
+            if let Some(sub) = get_name(face, inst.subfamily_name_id) {
+                entry.style = sub;
+            }
+            if let Some(ps_id) = inst.postscript_name_id {
+                if let Some(ps) = get_name(face, ps_id) {
+                    entry.postscript = ps;
+                }
+            } else {
+                entry.postscript = format!(
+                    "{}-{}",
+                    family.replace(' ', ""),
+                    entry.style.replace(' ', "")
+                );
+            }
+            if let Some(v_axes) = &mut entry.variation_axes {
+                let mut is_ital = italic;
+                for (ax, &coord) in v_axes.iter_mut().zip(inst.coordinates.iter()) {
+                    ax.value = coord;
+                    match ax.tag.as_str() {
+                        "wght" => entry.weight = (coord.round() as i32).clamp(1, 1000) as u16,
+                        "wdth" => entry.stretch = width_percent_to_class(coord),
+                        "ital" => is_ital = coord != 0.0,
+                        "slnt" => is_ital = is_ital || coord != 0.0,
+                        _ => {}
+                    }
+                }
+                entry.italic = is_ital;
+            }
+            entry
+        })
+        .collect()
+}
+
+struct FvarInstance {
+    subfamily_name_id: u16,
+    postscript_name_id: Option<u16>,
+    coordinates: Vec<f32>,
+}
+
+fn parse_fvar_named_instances(face: &Face<'_>) -> Vec<FvarInstance> {
+    let Some(data) = face.raw_face().table(Tag::from_bytes(b"fvar")) else {
+        return Vec::new();
+    };
+    if data.len() < 16 {
+        return Vec::new();
+    }
+    let read_u16 = |off: usize| -> Option<u16> {
+        let bytes: [u8; 2] = data.get(off..off + 2)?.try_into().ok()?;
+        Some(u16::from_be_bytes(bytes))
+    };
+    let read_i32 = |off: usize| -> Option<i32> {
+        let bytes: [u8; 4] = data.get(off..off + 4)?.try_into().ok()?;
+        Some(i32::from_be_bytes(bytes))
+    };
+
+    let Some(axes_offset) = read_u16(4).map(|v| v as usize) else {
+        return Vec::new();
+    };
+    let Some(axis_count) = read_u16(8).map(|v| v as usize) else {
+        return Vec::new();
+    };
+    let Some(axis_size) = read_u16(10).map(|v| v as usize) else {
+        return Vec::new();
+    };
+    let Some(instance_count) = read_u16(12).map(|v| v as usize) else {
+        return Vec::new();
+    };
+    let Some(instance_size) = read_u16(14).map(|v| v as usize) else {
+        return Vec::new();
+    };
+
+    let min_inst_size = 4 + axis_count * 4;
+    if instance_count == 0 || instance_size < min_inst_size {
+        return Vec::new();
+    }
+    let instances_start = axes_offset.saturating_add(axis_count.saturating_mul(axis_size));
+    let has_ps_id = instance_size >= min_inst_size + 2;
+
+    let mut out = Vec::with_capacity(instance_count);
+    for i in 0..instance_count {
+        let base = instances_start + i * instance_size;
+        if base + instance_size > data.len() {
+            break;
+        }
+        let Some(subfamily_name_id) = read_u16(base) else {
+            break;
+        };
+        let mut coordinates = Vec::with_capacity(axis_count);
+        for a in 0..axis_count {
+            if let Some(fixed) = read_i32(base + 4 + a * 4) {
+                coordinates.push(fixed as f32 / 65536.0);
+            }
+        }
+        let postscript_name_id = if has_ps_id {
+            read_u16(base + min_inst_size).filter(|&id| id != 0xFFFF)
+        } else {
+            None
+        };
+        out.push(FvarInstance {
+            subfamily_name_id,
+            postscript_name_id,
+            coordinates,
+        });
+    }
+    out
+}
+
+fn width_percent_to_class(percent: f32) -> u16 {
+    if percent <= 56.25 {
+        1
+    } else if percent <= 68.75 {
+        2
+    } else if percent <= 81.25 {
+        3
+    } else if percent <= 93.75 {
+        4
+    } else if percent <= 106.25 {
+        5
+    } else if percent <= 118.75 {
+        6
+    } else if percent <= 137.5 {
+        7
+    } else if percent <= 175.0 {
+        8
+    } else {
+        9
+    }
 }
 
 fn get_name(face: &Face<'_>, id: u16) -> Option<String> {

@@ -1,4 +1,6 @@
-use crate::fonts::SharedFontCatalog;
+use crate::fonts::{AGENT_PACKAGE, AGENT_VERSION, SharedFontCatalog};
+use gtk4::glib;
+use serde::Serialize;
 use std::fs;
 use std::path::PathBuf;
 use std::thread;
@@ -7,6 +9,119 @@ use url::Url;
 
 pub const PRIMARY_PORT: u16 = 44950;
 pub const LEGACY_PORT: u16 = 18412;
+
+#[derive(Debug, Serialize)]
+pub struct BridgeReply {
+    pub status: u16,
+    #[serde(rename = "contentType")]
+    pub content_type: &'static str,
+    pub body: String,
+    #[serde(rename = "isBase64")]
+    pub is_base64: bool,
+}
+
+/// Handles a Figma font-helper request directly in-process for the WebKitGTK IPC bridge
+/// (bypasses WebKitGTK's Mixed Content and CSP blocks on http://127.0.0.1 without weakening web security).
+pub fn handle_bridge_request(raw_url: &str, catalog: &SharedFontCatalog) -> BridgeReply {
+    let Ok(parsed) = Url::parse(raw_url) else {
+        return BridgeReply {
+            status: 400,
+            content_type: "application/json; charset=utf-8",
+            body: r#"{"error":"bad url"}"#.to_string(),
+            is_base64: false,
+        };
+    };
+
+    match parsed.path() {
+        "/figma/version" => {
+            eprintln!("Figment font bridge: /figma/version -> v{AGENT_VERSION} ({AGENT_PACKAGE})");
+            BridgeReply {
+                status: 200,
+                content_type: "application/json; charset=utf-8",
+                body: format!(r#"{{"version":{AGENT_VERSION},"package":"{AGENT_PACKAGE}"}}"#),
+                is_base64: false,
+            }
+        }
+        "/figma/font-files" => {
+            let (body, count) = {
+                let guard = catalog.read().unwrap();
+                let resp = guard.to_response();
+                let count = resp.font_files.len();
+                (
+                    serde_json::to_string(&resp).unwrap_or_else(|_| "{}".into()),
+                    count,
+                )
+            };
+            eprintln!("Figment font bridge: /figma/font-files -> served {count} files");
+            BridgeReply {
+                status: 200,
+                content_type: "application/json; charset=utf-8",
+                body,
+                is_base64: false,
+            }
+        }
+        "/figma/font-file" => {
+            let file_param = parsed
+                .query_pairs()
+                .find(|(k, _)| k == "file")
+                .map(|(_, v)| v.into_owned());
+
+            let Some(file_str) = file_param else {
+                return BridgeReply {
+                    status: 400,
+                    content_type: "application/json; charset=utf-8",
+                    body: r#"{"error":"missing file parameter"}"#.to_string(),
+                    is_base64: false,
+                };
+            };
+
+            let candidate = PathBuf::from(&file_str);
+            let canonical = fs::canonicalize(&candidate).unwrap_or(candidate);
+
+            let is_allowed = {
+                let guard = catalog.read().unwrap();
+                guard.allowed_paths.contains(&canonical)
+            };
+
+            if !is_allowed {
+                return BridgeReply {
+                    status: 403,
+                    content_type: "application/json; charset=utf-8",
+                    body: r#"{"error":"font file not in allowlist"}"#.to_string(),
+                    is_base64: false,
+                };
+            }
+
+            match fs::read(&canonical) {
+                Ok(bytes) => {
+                    eprintln!(
+                        "Figment font bridge: /figma/font-file -> {} ({} bytes)",
+                        canonical.display(),
+                        bytes.len()
+                    );
+                    BridgeReply {
+                        status: 200,
+                        content_type: "application/octet-stream",
+                        body: glib::base64_encode(&bytes).to_string(),
+                        is_base64: true,
+                    }
+                }
+                Err(_) => BridgeReply {
+                    status: 404,
+                    content_type: "application/json; charset=utf-8",
+                    body: r#"{"error":"could not read font file"}"#.to_string(),
+                    is_base64: false,
+                },
+            }
+        }
+        _ => BridgeReply {
+            status: 404,
+            content_type: "application/json; charset=utf-8",
+            body: r#"{"error":"not found"}"#.to_string(),
+            is_base64: false,
+        },
+    }
+}
 
 #[derive(Debug, Clone)]
 pub struct FontServerStatus {
@@ -110,7 +225,7 @@ fn handle_request(req: Request, catalog: &SharedFontCatalog) {
             respond_json(
                 req,
                 200,
-                r#"{"version":20,"package":"figment"}"#.to_string(),
+                format!(r#"{{"version":{AGENT_VERSION},"package":"{AGENT_PACKAGE}"}}"#),
                 &origin,
             );
         }
