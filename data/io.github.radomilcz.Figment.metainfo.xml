@@ -58,6 +58,15 @@
   <content_rating type="oars-1.1" />
 
   <releases>
+    <release version="0.3.1" date="2026-12-15">
+      <description>
+        <ul>
+          <li>Newly added font folders and fonts are announced with a Reload Tab button, so Figma picks them up</li>
+          <li>Figma is told about font changes when its window regains focus</li>
+          <li>RPM packages for Fedora via Copr</li>
+        </ul>
+      </description>
+    </release>
     <release version="0.3.0" date="2026-12-15">
       <description>
         <ul>
