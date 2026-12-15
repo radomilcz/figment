@@ -1,8 +1,9 @@
-use crate::fonts::{AGENT_PACKAGE, AGENT_VERSION, SharedFontCatalog};
+use crate::fonts::{AGENT_PACKAGE, AGENT_VERSION, FontCatalog, SharedFontCatalog};
 use gtk4::glib;
 use serde::Serialize;
 use std::fs;
 use std::path::PathBuf;
+use std::sync::RwLockReadGuard;
 use std::thread;
 use tiny_http::{Header, Method, Request, Response, Server, StatusCode};
 use url::Url;
@@ -10,6 +11,107 @@ use url::Url;
 pub const PRIMARY_PORT: u16 = 44950;
 pub const LEGACY_PORT: u16 = 18412;
 
+const JSON: &str = "application/json; charset=utf-8";
+const OCTET_STREAM: &str = "application/octet-stream";
+
+/// Body of a font-agent response, independent of transport (IPC bridge or HTTP).
+enum AgentBody {
+    Json(String),
+    Font(Vec<u8>),
+}
+
+struct AgentResponse {
+    status: u16,
+    body: AgentBody,
+}
+
+impl AgentResponse {
+    fn json(status: u16, body: impl Into<String>) -> Self {
+        Self {
+            status,
+            body: AgentBody::Json(body.into()),
+        }
+    }
+
+    fn error(status: u16, message: &str) -> Self {
+        Self::json(status, serde_json::json!({ "error": message }).to_string())
+    }
+}
+
+fn read_catalog(catalog: &SharedFontCatalog) -> RwLockReadGuard<'_, FontCatalog> {
+    // A panic while rescanning must not take the font agent down with it.
+    catalog.read().unwrap_or_else(|poisoned| poisoned.into_inner())
+}
+
+/// Implements the Figma font-agent protocol (`/figma/version`, `/figma/font-files`,
+/// `/figma/font-file?file=…`) shared by the WebKitGTK IPC bridge and the HTTP listeners.
+fn agent_response(url: &Url, catalog: &SharedFontCatalog, via: &str) -> AgentResponse {
+    match url.path() {
+        "/figma/version" => {
+            eprintln!("Figment font {via}: /figma/version -> v{AGENT_VERSION} ({AGENT_PACKAGE})");
+            AgentResponse::json(
+                200,
+                format!(r#"{{"version":{AGENT_VERSION},"package":"{AGENT_PACKAGE}"}}"#),
+            )
+        }
+        "/figma/font-files" => {
+            let (body, count) = {
+                let guard = read_catalog(catalog);
+                let resp = guard.to_response();
+                let body = serde_json::to_string(&resp).unwrap_or_else(|_| "{}".into());
+                (body, resp.font_files.len())
+            };
+            eprintln!("Figment font {via}: /figma/font-files -> served {count} files");
+            AgentResponse::json(200, body)
+        }
+        "/figma/font-file" => {
+            let Some(file) = url
+                .query_pairs()
+                .find(|(k, _)| k == "file")
+                .map(|(_, v)| v.into_owned())
+            else {
+                return AgentResponse::error(400, "missing file parameter");
+            };
+
+            let candidate = PathBuf::from(file);
+            let canonical = fs::canonicalize(&candidate).unwrap_or(candidate);
+            if !read_catalog(catalog).allowed_paths.contains(&canonical) {
+                return AgentResponse::error(403, "font file not in allowlist");
+            }
+
+            match fs::read(&canonical) {
+                Ok(bytes) => {
+                    eprintln!(
+                        "Figment font {via}: /figma/font-file -> {} ({} bytes)",
+                        canonical.display(),
+                        bytes.len()
+                    );
+                    AgentResponse {
+                        status: 200,
+                        body: AgentBody::Font(bytes),
+                    }
+                }
+                Err(_) => AgentResponse::error(404, "could not read font file"),
+            }
+        }
+        "/health" => {
+            let guard = read_catalog(catalog);
+            AgentResponse::json(
+                200,
+                serde_json::json!({
+                    "status": "ok",
+                    "files": guard.files.len(),
+                    "faces": guard.total_faces,
+                    "families": guard.family_count(),
+                })
+                .to_string(),
+            )
+        }
+        _ => AgentResponse::error(404, "not found"),
+    }
+}
+
+/// Reply handed back to the injected page script through the WebKitGTK message handler.
 #[derive(Debug, Serialize)]
 pub struct BridgeReply {
     pub status: u16,
@@ -20,105 +122,25 @@ pub struct BridgeReply {
     pub is_base64: bool,
 }
 
-/// Handles a Figma font-helper request directly in-process for the WebKitGTK IPC bridge
+/// Handles a Figma font-agent request in-process for the WebKitGTK IPC bridge
 /// (bypasses WebKitGTK's Mixed Content and CSP blocks on http://127.0.0.1 without weakening web security).
 pub fn handle_bridge_request(raw_url: &str, catalog: &SharedFontCatalog) -> BridgeReply {
-    let Ok(parsed) = Url::parse(raw_url) else {
-        return BridgeReply {
-            status: 400,
-            content_type: "application/json; charset=utf-8",
-            body: r#"{"error":"bad url"}"#.to_string(),
-            is_base64: false,
-        };
+    let resp = match Url::parse(raw_url) {
+        Ok(url) => agent_response(&url, catalog, "bridge"),
+        Err(_) => AgentResponse::error(400, "bad url"),
     };
-
-    match parsed.path() {
-        "/figma/version" => {
-            eprintln!("Figment font bridge: /figma/version -> v{AGENT_VERSION} ({AGENT_PACKAGE})");
-            BridgeReply {
-                status: 200,
-                content_type: "application/json; charset=utf-8",
-                body: format!(r#"{{"version":{AGENT_VERSION},"package":"{AGENT_PACKAGE}"}}"#),
-                is_base64: false,
-            }
-        }
-        "/figma/font-files" => {
-            let (body, count) = {
-                let guard = catalog.read().unwrap();
-                let resp = guard.to_response();
-                let count = resp.font_files.len();
-                (
-                    serde_json::to_string(&resp).unwrap_or_else(|_| "{}".into()),
-                    count,
-                )
-            };
-            eprintln!("Figment font bridge: /figma/font-files -> served {count} files");
-            BridgeReply {
-                status: 200,
-                content_type: "application/json; charset=utf-8",
-                body,
-                is_base64: false,
-            }
-        }
-        "/figma/font-file" => {
-            let file_param = parsed
-                .query_pairs()
-                .find(|(k, _)| k == "file")
-                .map(|(_, v)| v.into_owned());
-
-            let Some(file_str) = file_param else {
-                return BridgeReply {
-                    status: 400,
-                    content_type: "application/json; charset=utf-8",
-                    body: r#"{"error":"missing file parameter"}"#.to_string(),
-                    is_base64: false,
-                };
-            };
-
-            let candidate = PathBuf::from(&file_str);
-            let canonical = fs::canonicalize(&candidate).unwrap_or(candidate);
-
-            let is_allowed = {
-                let guard = catalog.read().unwrap();
-                guard.allowed_paths.contains(&canonical)
-            };
-
-            if !is_allowed {
-                return BridgeReply {
-                    status: 403,
-                    content_type: "application/json; charset=utf-8",
-                    body: r#"{"error":"font file not in allowlist"}"#.to_string(),
-                    is_base64: false,
-                };
-            }
-
-            match fs::read(&canonical) {
-                Ok(bytes) => {
-                    eprintln!(
-                        "Figment font bridge: /figma/font-file -> {} ({} bytes)",
-                        canonical.display(),
-                        bytes.len()
-                    );
-                    BridgeReply {
-                        status: 200,
-                        content_type: "application/octet-stream",
-                        body: glib::base64_encode(&bytes).to_string(),
-                        is_base64: true,
-                    }
-                }
-                Err(_) => BridgeReply {
-                    status: 404,
-                    content_type: "application/json; charset=utf-8",
-                    body: r#"{"error":"could not read font file"}"#.to_string(),
-                    is_base64: false,
-                },
-            }
-        }
-        _ => BridgeReply {
-            status: 404,
-            content_type: "application/json; charset=utf-8",
-            body: r#"{"error":"not found"}"#.to_string(),
+    match resp.body {
+        AgentBody::Json(body) => BridgeReply {
+            status: resp.status,
+            content_type: JSON,
+            body,
             is_base64: false,
+        },
+        AgentBody::Font(bytes) => BridgeReply {
+            status: resp.status,
+            content_type: OCTET_STREAM,
+            body: glib::base64_encode(&bytes).to_string(),
+            is_base64: true,
         },
     }
 }
@@ -186,117 +208,45 @@ fn cors_headers(origin: &str) -> Vec<Header> {
         .collect()
 }
 
-fn respond_json(req: Request, status: u16, body: String, origin: &str) {
-    let mut resp = Response::from_string(body).with_status_code(StatusCode(status));
-    if let Ok(ct) = Header::from_bytes("Content-Type", "application/json; charset=utf-8") {
-        resp.add_header(ct);
-    }
-    for h in cors_headers(origin) {
-        resp.add_header(h);
-    }
-    let _ = req.respond(resp);
-}
-
 fn handle_request(req: Request, catalog: &SharedFontCatalog) {
     let origin = allowed_origin(&req);
+    let mut headers = cors_headers(&origin);
 
     if *req.method() == Method::Options {
         let mut resp = Response::empty(StatusCode(204));
-        for h in cors_headers(&origin) {
+        for h in headers {
             resp.add_header(h);
         }
         let _ = req.respond(resp);
         return;
     }
 
-    if *req.method() != Method::Get {
-        respond_json(req, 405, r#"{"error":"method not allowed"}"#.into(), &origin);
-        return;
-    }
-
-    let raw_url = format!("http://127.0.0.1{}", req.url());
-    let Ok(parsed) = Url::parse(&raw_url) else {
-        respond_json(req, 400, r#"{"error":"bad url"}"#.into(), &origin);
-        return;
+    let agent = if *req.method() != Method::Get {
+        AgentResponse::error(405, "method not allowed")
+    } else {
+        match Url::parse(&format!("http://127.0.0.1{}", req.url())) {
+            Ok(url) => agent_response(&url, catalog, "http"),
+            Err(_) => AgentResponse::error(400, "bad url"),
+        }
     };
 
-    match parsed.path() {
-        "/figma/version" => {
-            respond_json(
-                req,
-                200,
-                format!(r#"{{"version":{AGENT_VERSION},"package":"{AGENT_PACKAGE}"}}"#),
-                &origin,
-            );
+    let data = match agent.body {
+        AgentBody::Json(json) => {
+            headers.extend(Header::from_bytes("Content-Type", JSON).ok());
+            json.into_bytes()
         }
-        "/figma/font-files" => {
-            let body = {
-                let guard = catalog.read().unwrap();
-                serde_json::to_string(&guard.to_response()).unwrap_or_else(|_| "{}".into())
-            };
-            respond_json(req, 200, body, &origin);
+        AgentBody::Font(bytes) => {
+            headers.extend(Header::from_bytes("Content-Type", OCTET_STREAM).ok());
+            headers.extend(Header::from_bytes("Cache-Control", "public, max-age=3600").ok());
+            bytes
         }
-        "/figma/font-file" => {
-            let file_param = parsed
-                .query_pairs()
-                .find(|(k, _)| k == "file")
-                .map(|(_, v)| v.into_owned());
+    };
 
-            let Some(file_str) = file_param else {
-                respond_json(req, 400, r#"{"error":"missing file parameter"}"#.into(), &origin);
-                return;
-            };
-
-            let candidate = PathBuf::from(&file_str);
-            let canonical = fs::canonicalize(&candidate).unwrap_or(candidate);
-
-            let is_allowed = {
-                let guard = catalog.read().unwrap();
-                guard.allowed_paths.contains(&canonical)
-            };
-
-            if !is_allowed {
-                respond_json(req, 403, r#"{"error":"font file not in allowlist"}"#.into(), &origin);
-                return;
-            }
-
-            match fs::read(&canonical) {
-                Ok(bytes) => {
-                    let mut resp = Response::from_data(bytes).with_status_code(StatusCode(200));
-                    if let Ok(ct) = Header::from_bytes("Content-Type", "application/octet-stream") {
-                        resp.add_header(ct);
-                    }
-                    if let Ok(cc) = Header::from_bytes("Cache-Control", "public, max-age=3600") {
-                        resp.add_header(cc);
-                    }
-                    for h in cors_headers(&origin) {
-                        resp.add_header(h);
-                    }
-                    let _ = req.respond(resp);
-                }
-                Err(_) => {
-                    respond_json(req, 404, r#"{"error":"could not read font file"}"#.into(), &origin);
-                }
-            }
-        }
-        "/health" => {
-            let (files, faces, families) = {
-                let guard = catalog.read().unwrap();
-                (guard.files.len(), guard.total_faces, guard.family_count())
-            };
-            respond_json(
-                req,
-                200,
-                format!(
-                    r#"{{"status":"ok","files":{files},"faces":{faces},"families":{families}}}"#
-                ),
-                &origin,
-            );
-        }
-        _ => {
-            respond_json(req, 404, r#"{"error":"not found"}"#.into(), &origin);
-        }
+    let mut resp = Response::from_data(data).with_status_code(StatusCode(agent.status));
+    for h in headers {
+        resp.add_header(h);
     }
+    let _ = req.respond(resp);
 }
 
 #[cfg(test)]
@@ -406,5 +356,45 @@ mod tests {
             handle_bridge_request(&format!("{BASE}/figma/nope"), &catalog).status,
             404
         );
+    }
+
+    fn http_get(catalog: SharedFontCatalog, path_and_query: &str) -> (String, Vec<u8>) {
+        use std::io::{Read, Write};
+        // HTTP/1.0 keeps tiny_http from switching large bodies to chunked encoding.
+        let server = Server::http("127.0.0.1:0").unwrap();
+        let port = server.server_addr().to_ip().unwrap().port();
+        let handle = thread::spawn(move || {
+            let req = server.recv().unwrap();
+            handle_request(req, &catalog);
+        });
+        let mut stream = std::net::TcpStream::connect(("127.0.0.1", port)).unwrap();
+        write!(
+            stream,
+            "GET {path_and_query} HTTP/1.0\r\nHost: 127.0.0.1\r\nOrigin: https://www.figma.com\r\n\r\n"
+        )
+        .unwrap();
+        let mut raw = Vec::new();
+        stream.read_to_end(&mut raw).unwrap();
+        handle.join().unwrap();
+        let split = raw.windows(4).position(|w| w == b"\r\n\r\n").unwrap();
+        let head = String::from_utf8_lossy(&raw[..split]).to_ascii_lowercase();
+        (head, raw[split + 4..].to_vec())
+    }
+
+    #[test]
+    fn http_listener_serves_fonts_with_cors() {
+        let catalog = catalog();
+        let path = first_font_path(&catalog);
+        let query = font_file_url(&path);
+        let query = &query[BASE.len()..];
+
+        let (head, body) = http_get(catalog.clone(), query);
+        assert!(head.starts_with("http/1.0 200"), "{head}");
+        assert!(head.contains("access-control-allow-origin: https://www.figma.com"));
+        assert!(head.contains("content-type: application/octet-stream"));
+        assert_eq!(body, fs::read(&path).unwrap());
+
+        let (head, _) = http_get(catalog, &font_file_url("/etc/passwd")[BASE.len()..]);
+        assert!(head.starts_with("http/1.0 403"), "{head}");
     }
 }
