@@ -42,6 +42,7 @@ fn main() -> glib::ExitCode {
         .build();
 
     // Register global keyboard shortcuts
+    app.set_accels_for_action("win.new-design", &["<Primary>n"]);
     app.set_accels_for_action("win.new-tab", &["<Primary>t"]);
     app.set_accels_for_action("win.close-tab", &["<Primary>w"]);
     app.set_accels_for_action("win.next-tab", &["<Primary>Tab", "<Primary>Page_Down"]);

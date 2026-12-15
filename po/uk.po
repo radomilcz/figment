@@ -48,6 +48,12 @@ msgstr "Головна Figma"
 msgid "New Tab (Ctrl+T)"
 msgstr "Нова вкладка (Ctrl+T)"
 
+msgid "New Design File (Ctrl+N)"
+msgstr "Новий файл Design (Ctrl+N)"
+
+msgid "New Design File"
+msgstr "Новий файл Design"
+
 msgid "Tab Overview (Ctrl+Shift+O)"
 msgstr "Огляд вкладок (Ctrl+Shift+O)"
 

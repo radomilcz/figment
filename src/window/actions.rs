@@ -35,6 +35,16 @@ impl FigmentWindow {
             win.add_action(&act);
         }
 
+        // New Figma design file in a new tab
+        {
+            let this = self.clone();
+            let act = gio::SimpleAction::new("new-design", None);
+            act.connect_activate(move |_, _| {
+                this.open_tab(NEW_DESIGN_URL, true);
+            });
+            win.add_action(&act);
+        }
+
         // Close current tab
         {
             let this = self.clone();
@@ -361,6 +371,10 @@ impl FigmentWindow {
         let dialog = adw::ShortcutsDialog::new();
 
         let sec_tabs = adw::ShortcutsSection::new(Some(&tr("Tabs")));
+        sec_tabs.add(adw::ShortcutsItem::from_action(
+            &tr("New Design File"),
+            "win.new-design",
+        ));
         sec_tabs.add(adw::ShortcutsItem::from_action(
             &tr("New Tab"),
             "win.new-tab",

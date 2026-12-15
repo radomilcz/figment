@@ -49,6 +49,12 @@ msgstr "Domů – Soubory Figma"
 msgid "New Tab (Ctrl+T)"
 msgstr "Nová záložka (Ctrl+T)"
 
+msgid "New Design File (Ctrl+N)"
+msgstr "Nový soubor Design (Ctrl+N)"
+
+msgid "New Design File"
+msgstr "Nový soubor Design"
+
 msgid "Tab Overview (Ctrl+Shift+O)"
 msgstr "Přehled záložek (Ctrl+Shift+O)"
 

@@ -48,6 +48,12 @@ msgstr "Figma-Startseite"
 msgid "New Tab (Ctrl+T)"
 msgstr "Neuer Tab (Strg+T)"
 
+msgid "New Design File (Ctrl+N)"
+msgstr "Neue Design-Datei (Strg+N)"
+
+msgid "New Design File"
+msgstr "Neue Design-Datei"
+
 msgid "Tab Overview (Ctrl+Shift+O)"
 msgstr "Tab-Übersicht (Strg+Umschalt+O)"
 

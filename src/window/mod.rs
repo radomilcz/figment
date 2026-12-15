@@ -1,7 +1,9 @@
 use crate::font_server::{FontServerStatus, PRIMARY_PORT};
 use crate::fonts::{FontCatalog, SharedFontCatalog};
 use crate::i18n::{AVAILABLE_LANGUAGES, original_language_env, tr, tr_f};
-use crate::session::{AppConfig, DEFAULT_FIGMA_URL, SessionState, app_cache_dir, app_data_dir};
+use crate::session::{
+    AppConfig, DEFAULT_FIGMA_URL, NEW_DESIGN_URL, SessionState, app_cache_dir, app_data_dir,
+};
 use crate::splash::{SplashOverlay, create_about_toucan};
 use crate::watcher::FontWatcher;
 use gtk4::{gdk, gio, glib, prelude::*};
@@ -135,6 +137,12 @@ impl FigmentWindow {
         nav_box.append(&back_btn);
         nav_box.append(&forward_btn);
 
+        let new_design_btn = gtk4::Button::builder()
+            .icon_name("document-new-symbolic")
+            .tooltip_text(tr("New Design File (Ctrl+N)"))
+            .action_name("win.new-design")
+            .build();
+
         let new_tab_btn = gtk4::Button::builder()
             .icon_name("tab-new-symbolic")
             .tooltip_text(tr("New Tab (Ctrl+T)"))
@@ -174,6 +182,7 @@ impl FigmentWindow {
         // Primary menu (GNOME HIG layout)
         let menu = gio::Menu::new();
         let sec_tabs = gio::Menu::new();
+        sec_tabs.append(Some(&tr("New Design File")), Some("win.new-design"));
         sec_tabs.append(Some(&tr("New Tab")), Some("win.new-tab"));
         sec_tabs.append(Some(&tr("Tab Overview")), Some("win.tab-overview"));
         sec_tabs.append(Some(&tr("Fullscreen")), Some("win.toggle-fullscreen"));
@@ -222,6 +231,7 @@ impl FigmentWindow {
         header.pack_end(&menu_btn);
         header.pack_end(&tab_button);
         header.pack_end(&new_tab_btn);
+        header.pack_end(&new_design_btn);
 
         // Slim non-blocking progress bar for local font rescans
         let font_scan_label = gtk4::Label::builder()

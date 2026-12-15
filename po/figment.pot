@@ -45,6 +45,12 @@ msgstr ""
 msgid "New Tab (Ctrl+T)"
 msgstr ""
 
+msgid "New Design File (Ctrl+N)"
+msgstr ""
+
+msgid "New Design File"
+msgstr ""
+
 msgid "Tab Overview (Ctrl+Shift+O)"
 msgstr ""
 

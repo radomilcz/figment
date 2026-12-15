@@ -48,6 +48,12 @@ msgstr "Domov – Súbory Figma"
 msgid "New Tab (Ctrl+T)"
 msgstr "Nová karta (Ctrl+T)"
 
+msgid "New Design File (Ctrl+N)"
+msgstr "Nový súbor Design (Ctrl+N)"
+
+msgid "New Design File"
+msgstr "Nový súbor Design"
+
 msgid "Tab Overview (Ctrl+Shift+O)"
 msgstr "Prehľad kariet (Ctrl+Shift+O)"
 

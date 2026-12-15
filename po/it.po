@@ -48,6 +48,12 @@ msgstr "Home Figma"
 msgid "New Tab (Ctrl+T)"
 msgstr "Nuova scheda (Ctrl+T)"
 
+msgid "New Design File (Ctrl+N)"
+msgstr "Nuovo file Design (Ctrl+N)"
+
+msgid "New Design File"
+msgstr "Nuovo file Design"
+
 msgid "Tab Overview (Ctrl+Shift+O)"
 msgstr "Panoramica schede (Ctrl+Maiusc+O)"
 

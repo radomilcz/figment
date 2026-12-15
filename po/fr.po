@@ -48,6 +48,12 @@ msgstr "Accueil Figma"
 msgid "New Tab (Ctrl+T)"
 msgstr "Nouvel onglet (Ctrl+T)"
 
+msgid "New Design File (Ctrl+N)"
+msgstr "Nouveau fichier Design (Ctrl+N)"
+
+msgid "New Design File"
+msgstr "Nouveau fichier Design"
+
 msgid "Tab Overview (Ctrl+Shift+O)"
 msgstr "Aperçu des onglets (Ctrl+Maj+O)"
 

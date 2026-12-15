@@ -48,6 +48,12 @@ msgstr "Início do Figma"
 msgid "New Tab (Ctrl+T)"
 msgstr "Nova aba (Ctrl+T)"
 
+msgid "New Design File (Ctrl+N)"
+msgstr "Novo arquivo Design (Ctrl+N)"
+
+msgid "New Design File"
+msgstr "Novo arquivo Design"
+
 msgid "Tab Overview (Ctrl+Shift+O)"
 msgstr "Visão geral das abas (Ctrl+Shift+O)"
 

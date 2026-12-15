@@ -48,6 +48,12 @@ msgstr "Strona główna Figma"
 msgid "New Tab (Ctrl+T)"
 msgstr "Nowa karta (Ctrl+T)"
 
+msgid "New Design File (Ctrl+N)"
+msgstr "Nowy plik Design (Ctrl+N)"
+
+msgid "New Design File"
+msgstr "Nowy plik Design"
+
 msgid "Tab Overview (Ctrl+Shift+O)"
 msgstr "Przegląd kart (Ctrl+Shift+O)"
 
