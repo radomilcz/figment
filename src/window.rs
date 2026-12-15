@@ -20,26 +20,19 @@ use webkit6::{
     WebsiteDataTypes,
 };
 
-/// Mimics Windows Chrome so Figma:
-/// 1. Queries the local font helper on 127.0.0.1:44950 (skipped on Linux UA/platform)
-/// 2. Keeps Ctrl+C / Ctrl+V / Ctrl+Z shortcuts instead of macOS Cmd shortcuts
+/// Mimics Chrome on Linux so Figma:
+/// 1. Queries the local font helper on http://127.0.0.1:44950 (Figma only uses that origin
+///    for Chromium/Firefox; other browsers get https://figmadaemon.com:44960)
+/// 2. Shows Linux/Windows-style Ctrl shortcuts instead of macOS Cmd shortcuts
 /// 3. Passes Google OAuth / SSO checks cleanly
 const FIGMA_USER_AGENT: &str =
-    "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/134.0.0.0 Safari/537.36";
+    "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/134.0.0.0 Safari/537.36";
 
 /// Injected into figma.com frames before page scripts run:
-/// - Reports Windows `navigator.platform` so Figma queries the local font agent
-/// - Routes `127.0.0.1:44950` / `18412` font requests through WebKitGTK's native IPC handler,
-///   bypassing WebKitGTK's Mixed Content and CSP blocks on loopback HTTP while keeping web security intact.
+/// routes `127.0.0.1:44950` / `18412` font requests through WebKitGTK's native IPC handler,
+/// bypassing WebKitGTK's Mixed Content and CSP blocks on loopback HTTP while keeping web security intact.
 const FONT_BRIDGE_JS: &str = r#"
 (function() {
-  try {
-    Object.defineProperty(Navigator.prototype, 'platform', {
-      get: function() { return 'Win32'; },
-      configurable: true,
-    });
-  } catch (e) {}
-
   const FONT_URL_RE = /^https?:\/\/(?:127\.0\.0\.1|localhost):(?:44950|18412)(\/figma\/.*)$/i;
 
   function extractUrl(input) {
@@ -225,7 +218,7 @@ impl FigmentWindow {
             web_settings.set_enable_write_console_messages_to_stdout(true);
         }
 
-        // Native IPC font bridge + Windows platform shim for Figma tabs
+        // Native IPC font bridge for Figma tabs
         let user_content_manager = UserContentManager::new();
         let font_bridge_script = UserScript::new(
             FONT_BRIDGE_JS,
