@@ -59,6 +59,6 @@ modules:
     sources:
       - type: git
         url: https://github.com/radomilcz/figment.git
-        tag: v0.4.0
-        commit: db3070b45fb20ddee374cd248039e8179d1b5c1b
+        tag: v0.4.1
+        commit: 8123123f65e560307a7532678065fb2f901e8189
       - cargo-sources.json
