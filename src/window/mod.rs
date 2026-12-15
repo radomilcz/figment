@@ -799,6 +799,9 @@ impl FigmentWindow {
                 this.run_font_rescan(
                     |_, _| {},
                     move |families, faces| {
+                        eprintln!(
+                            "Figment: font folders changed, rescanned {families} families ({faces} faces)"
+                        );
                         let toast = adw::Toast::builder()
                             .title(tr_f(
                                 "Font changes detected ({families} families, {faces} faces)",
