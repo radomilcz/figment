@@ -1,32 +1,50 @@
+# Flatpak manifest for building Figment locally and for the .flatpak bundles
+# attached to GitHub releases. Written with AI assistance.
+#
+# Not a Flathub submission: Flathub does not accept AI-assisted manifests
+# (https://docs.flathub.org/docs/for-app-authors/requirements, "Generative AI policy").
+#
+# cargo-sources.json is generated from Cargo.lock by flatpak-cargo-generator
+# (https://github.com/flatpak/flatpak-builder-tools/tree/master/cargo) and must be
+# regenerated whenever Cargo.lock changes.
+#
+# Build and install:
+#   flatpak run org.flatpak.Builder --user --install --install-deps-from=flathub \
+#     --force-clean --repo=repo builddir packaging/flatpak/io.github.radomilcz.Figment.yml
+
 id: io.github.radomilcz.Figment
 runtime: org.gnome.Platform
-runtime-version: '50'
+runtime-version: '51'
 sdk: org.gnome.Sdk
 sdk-extensions:
   - org.freedesktop.Sdk.Extension.rust-stable
 command: figment
 
 finish-args:
-  - --share=ipc
+  # Figma is a web app; also covers the local font agent on 127.0.0.1
   - --share=network
+  - --share=ipc
   - --socket=wayland
   - --socket=fallback-x11
+  # GPU acceleration for the Figma canvas (WebGL)
   - --device=dri
+  # Exports are saved straight into the Downloads folder
   - --filesystem=xdg-download
-  - --filesystem=host-fonts:ro
-  - --talk-name=org.freedesktop.Notifications
+  # Host system fonts and ~/.local/share/fonts are exposed automatically under
+  # /run/host/fonts and /run/host/user-fonts. Extra font folders are picked
+  # through the file chooser portal. Notifications use the notification portal.
 
 build-options:
   append-path: /usr/lib/sdk/rust-stable/bin
   env:
     CARGO_HOME: /run/build/figment/cargo
+    CARGO_NET_OFFLINE: 'true'
 
 modules:
   - name: figment
     buildsystem: simple
     build-commands:
-      - cargo --offline fetch --manifest-path Cargo.toml --verbose
-      - cargo --offline build --release
+      - cargo build --release --locked --offline
       - install -Dm755 target/release/figment /app/bin/figment
       - install -Dm644 data/io.github.radomilcz.Figment.svg /app/share/icons/hicolor/scalable/apps/io.github.radomilcz.Figment.svg
       - install -Dm644 data/io.github.radomilcz.Figment-symbolic.svg /app/share/icons/hicolor/symbolic/apps/io.github.radomilcz.Figment-symbolic.svg
@@ -39,8 +57,8 @@ modules:
           msgfmt --check -o "/app/share/locale/$lang/LC_MESSAGES/figment.mo" "$po"
         done
     sources:
-      - type: dir
-        path: ../..
-      # For Flathub submission, replace the dir source above with a tagged git source
-      # and generate cargo-sources.json via flatpak-cargo-generator:
-      # - cargo-sources.json
+      - type: git
+        url: https://github.com/radomilcz/figment.git
+        tag: v0.3.1
+        commit: a3c4fcdf2413f8cc789407070503e60806d2b871
+      - cargo-sources.json
