@@ -1,11 +1,16 @@
 Name:           figment
 Version:        0.3.0
 Release:        1%{?dist}
-Summary:        Native GNOME client for Figma with tabs and local font support
+Summary:        Unofficial native GNOME client for Figma with tabs and local fonts
+
+# The release profile strips the binary, so there is nothing for debuginfo to extract.
+%global debug_package %{nil}
 
 License:        GPL-3.0-or-later
 URL:            https://github.com/radomilcz/figment
 Source0:        %{url}/archive/v%{version}/%{name}-%{version}.tar.gz
+# Rust crates vendored by packaging/rpm/make-srpm.sh (cargo vendor --locked)
+Source1:        %{name}-%{version}-vendor.tar.xz
 
 BuildRequires:  cargo
 BuildRequires:  rust >= 1.85
@@ -15,7 +20,6 @@ BuildRequires:  pkgconfig(libadwaita-1) >= 1.8
 BuildRequires:  pkgconfig(webkitgtk-6.0)
 BuildRequires:  gettext
 BuildRequires:  desktop-file-utils
-BuildRequires:  libappstream-glib
 
 Requires:       gtk4
 Requires:       libadwaita
@@ -28,11 +32,22 @@ for Figma written in Rust. It provides integrated tabs, a built-in local font
 server with automatic folder watching, searchable local font browser, session
 persistence, and figma:// URI handling.
 
+Figment is not affiliated with or endorsed by Figma, Inc.
+
 %prep
 %autosetup -n %{name}-%{version}
+tar --no-same-owner -xJf %{SOURCE1}
+mkdir -p .cargo
+cat > .cargo/config.toml <<'EOF'
+[source.crates-io]
+replace-with = "vendored-sources"
+
+[source.vendored-sources]
+directory = "vendor"
+EOF
 
 %build
-cargo build --release --locked
+cargo build --release --locked --offline
 
 %install
 install -Dm755 target/release/figment %{buildroot}%{_bindir}/figment
