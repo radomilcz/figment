@@ -14,7 +14,6 @@ use std::cell::{Cell, RefCell};
 use std::path::PathBuf;
 use std::rc::Rc;
 use std::thread;
-use url::Url;
 use webkit6::prelude::*;
 use webkit6::{
     CookieAcceptPolicy, CookiePersistentStorage, HardwareAccelerationPolicy, NavigationAction,
@@ -571,6 +570,10 @@ impl FigmentWindow {
                 .and_then(|r| r.uri())
                 .map(|u| u.to_string())
                 .unwrap_or_default();
+            eprintln!(
+                "Figment: new window requested for {}",
+                target_url.chars().take(120).collect::<String>()
+            );
 
             // OAuth / SSO popup windows MUST keep related_view for window.opener communication
             if target_url.is_empty() || is_auth_url(&target_url) {
@@ -633,6 +636,12 @@ impl FigmentWindow {
         let this = self.clone();
         self.network_session
             .connect_download_started(move |_, download| {
+                let source = download
+                    .request()
+                    .and_then(|r| r.uri())
+                    .map(|u| u.chars().take(120).collect::<String>())
+                    .unwrap_or_default();
+                eprintln!("Figment download: started {source}");
                 let this_dec = this.clone();
                 download.connect_decide_destination(move |dl, suggested_name| {
                     let dl_dir = this_dec
@@ -645,22 +654,70 @@ impl FigmentWindow {
                         .unwrap_or_else(app_data_dir);
                     let _ = std::fs::create_dir_all(&dl_dir);
                     let safe_name = sanitize_filename(suggested_name);
-                    let dest = unique_destination(&dl_dir, &safe_name);
-                    if let Ok(file_uri) = Url::from_file_path(&dest) {
-                        dl.set_destination(file_uri.as_str());
-                        *this_dec.last_download_dir.borrow_mut() = Some(dl_dir);
+
+                    if this_dec.app_config.borrow().ask_download_location {
+                        // WebKit waits until a destination is set, so the dialog can be async.
+                        let dialog = gtk4::FileDialog::builder()
+                            .title(tr("Save Export"))
+                            .modal(true)
+                            .initial_folder(&gio::File::for_path(&dl_dir))
+                            .initial_name(safe_name.as_str())
+                            .build();
+                        let dl = dl.clone();
+                        let this_dlg = this_dec.clone();
+                        dialog.save(
+                            Some(&this_dlg.window.clone()),
+                            gio::Cancellable::NONE,
+                            move |res| match res.ok().and_then(|f| f.path()) {
+                                // WebKitGTK 6 wants a plain absolute path, not a file:// URI.
+                                Some(path) if path.is_absolute() && path.to_str().is_some() => {
+                                    dl.set_allow_overwrite(true);
+                                    dl.set_destination(path.to_str().unwrap_or_default());
+                                    *this_dlg.last_download_dir.borrow_mut() =
+                                        path.parent().map(PathBuf::from);
+                                }
+                                Some(_) => dl.cancel(),
+                                None => dl.cancel(),
+                            },
+                        );
                         return true;
                     }
-                    false
+
+                    let dest = unique_destination(&dl_dir, &safe_name);
+                    match dest.to_str() {
+                        Some(dest) if dest.starts_with('/') => {
+                            dl.set_destination(dest);
+                            *this_dec.last_download_dir.borrow_mut() = Some(dl_dir);
+                            true
+                        }
+                        _ => false,
+                    }
+                });
+
+                // "finished" also fires after a failure or a cancelled save dialog.
+                let failed = Rc::new(Cell::new(false));
+                let failed_flag = failed.clone();
+                download.connect_failed(move |_, err| {
+                    eprintln!("Figment download: failed: {err}");
+                    failed_flag.set(true);
                 });
 
                 let this_fin = this.clone();
                 download.connect_finished(move |dl| {
+                    if failed.get() {
+                        return;
+                    }
+                    eprintln!(
+                        "Figment download: saved {}",
+                        dl.destination().map(|d| d.to_string()).unwrap_or_default()
+                    );
                     let fname = dl
                         .destination()
-                        .and_then(|u| Url::parse(&u).ok())
-                        .and_then(|u| u.to_file_path().ok())
-                        .and_then(|p| p.file_name().map(|s| s.to_string_lossy().into_owned()))
+                        .and_then(|d| {
+                            PathBuf::from(d.as_str())
+                                .file_name()
+                                .map(|s| s.to_string_lossy().into_owned())
+                        })
                         .unwrap_or_else(|| tr("file"));
 
                     let toast = adw::Toast::builder()

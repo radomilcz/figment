@@ -180,6 +180,21 @@ impl FigmentWindow {
         }
         behavior_group.add(&notifications_row);
 
+        let ask_location_row = adw::SwitchRow::builder()
+            .title(tr("Ask Where to Save Exports"))
+            .subtitle(tr("Choose the folder and file name for every export"))
+            .active(self.app_config.borrow().ask_download_location)
+            .build();
+        {
+            let cfg_ref = self.app_config.clone();
+            ask_location_row.connect_active_notify(move |row| {
+                let mut cfg = cfg_ref.borrow_mut();
+                cfg.ask_download_location = row.is_active();
+                cfg.save();
+            });
+        }
+        behavior_group.add(&ask_location_row);
+
         // Exports folder picker + reset button
         let exports_row = adw::ActionRow::builder()
             .title(tr("Exports Folder"))

@@ -328,3 +328,12 @@ msgstr "Priblížiť (Ctrl++)"
 
 msgid "Zoom Out (Ctrl+-)"
 msgstr "Oddialiť (Ctrl+-)"
+
+msgid "Ask Where to Save Exports"
+msgstr "Pýtať sa, kam uložiť export"
+
+msgid "Choose the folder and file name for every export"
+msgstr "Pri každom exporte vybrať priečinok a názov súboru"
+
+msgid "Save Export"
+msgstr "Uložiť export"

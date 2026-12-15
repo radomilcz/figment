@@ -328,3 +328,12 @@ msgstr "Acercar (Ctrl++)"
 
 msgid "Zoom Out (Ctrl+-)"
 msgstr "Alejar (Ctrl+-)"
+
+msgid "Ask Where to Save Exports"
+msgstr "Preguntar dónde guardar las exportaciones"
+
+msgid "Choose the folder and file name for every export"
+msgstr "Elegir la carpeta y el nombre de archivo en cada exportación"
+
+msgid "Save Export"
+msgstr "Guardar exportación"

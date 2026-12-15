@@ -328,3 +328,12 @@ msgstr "Vergrößern (Strg++)"
 
 msgid "Zoom Out (Ctrl+-)"
 msgstr "Verkleinern (Strg+-)"
+
+msgid "Ask Where to Save Exports"
+msgstr "Speicherort für Exporte erfragen"
+
+msgid "Choose the folder and file name for every export"
+msgstr "Ordner und Dateinamen für jeden Export wählen"
+
+msgid "Save Export"
+msgstr "Export speichern"

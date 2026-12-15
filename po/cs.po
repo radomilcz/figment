@@ -329,3 +329,12 @@ msgstr "Zvětšit (Ctrl++)"
 
 msgid "Zoom Out (Ctrl+-)"
 msgstr "Zmenšit (Ctrl+-)"
+
+msgid "Ask Where to Save Exports"
+msgstr "Ptát se, kam uložit export"
+
+msgid "Choose the folder and file name for every export"
+msgstr "U každého exportu vybrat složku a název souboru"
+
+msgid "Save Export"
+msgstr "Uložit export"

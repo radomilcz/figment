@@ -81,6 +81,9 @@ pub struct AppConfig {
     pub notifications: bool,
     #[serde(default)]
     pub download_dir: Option<PathBuf>,
+    /// Show a save dialog for every export instead of saving straight to `download_dir`.
+    #[serde(default = "default_true")]
+    pub ask_download_location: bool,
 }
 
 impl Default for AppConfig {
@@ -93,6 +96,7 @@ impl Default for AppConfig {
             restore_tabs: true,
             notifications: true,
             download_dir: None,
+            ask_download_location: true,
         }
     }
 }

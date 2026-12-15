@@ -325,3 +325,12 @@ msgstr ""
 
 msgid "Zoom Out (Ctrl+-)"
 msgstr ""
+
+msgid "Ask Where to Save Exports"
+msgstr ""
+
+msgid "Choose the folder and file name for every export"
+msgstr ""
+
+msgid "Save Export"
+msgstr ""
